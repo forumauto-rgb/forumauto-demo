@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>フォーラムオート（デモ）｜ご相談窓口</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+:root {
+  --bg: #f5f0eb;
+  --white: #ffffff;
+  --primary: #c0392b;
+  --primary-light: #e74c3c;
+  --dark: #2c2c2c;
+  --mid: #666;
+  --light: #999;
+  --border: #e0d8d0;
+  --bubble-staff: #ffffff;
+  --bubble-user: #fff3e0;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--dark);
+  min-height: 100vh;
+  font-size: 15px;
+}
+
+/* ===== トップ選択画面 ===== */
+#topScreen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 20px;
+  background: linear-gradient(160deg, #fff8f5 0%, #f5f0eb 100%);
+}
+.logo-area { text-align: center; margin-bottom: 32px; }
+.logo-fa {
+  width: 64px; height: 64px; background: var(--primary);
+  border-radius: 14px; display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 12px;
+  font-size: 26px; font-weight: 900; color: white; letter-spacing: -1px;
+}
+.logo-name { font-size: 18px; font-weight: 700; color: var(--dark); }
+.logo-sub { font-size: 12px; color: var(--light); margin-top: 3px; }
+
+.top-title { font-size: 22px; font-weight: 700; text-align: center; margin-bottom: 8px; line-height: 1.4; }
+.top-sub { font-size: 13px; color: var(--mid); text-align: center; margin-bottom: 36px; line-height: 1.7; }
+
+.mode-cards { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 14px; }
+.mode-card {
+  background: var(--white);
+  border-radius: 18px;
+  padding: 22px 20px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.2s;
+  display: flex; align-items: center; gap: 16px;
+}
+.mode-card:active { transform: scale(0.98); border-color: var(--primary); }
+.mode-card { cursor: pointer; -webkit-tap-highlight-color: rgba(0,0,0,0.05); min-height: 80px; }
+.mode-icon {
+  width: 54px; height: 54px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; flex-shrink: 0;
+}
+.mode-icon.saki { background: #fff0f0; }
+.mode-icon.takashi { background: #f0f4ff; }
+.mode-card-text h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.mode-card-text p { font-size: 12px; color: var(--mid); line-height: 1.5; }
+.mode-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 8px;
+  border-radius: 10px; margin-left: 6px; vertical-align: middle;
+}
+.badge-a { background: #fff0f0; color: var(--primary); }
+.badge-b { background: #f0f4ff; color: #3a5bd9; }
+
+.top-footer { margin-top: 32px; text-align: center; display:flex; flex-direction:column; align-items:center; gap:10px; }
+.tel-link {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--white); border-radius: 50px; padding: 12px 24px;
+  box-shadow: var(--shadow); color: var(--dark); text-decoration: none;
+  font-weight: 700; font-size: 16px;
+}
+.tel-link span { font-size: 20px; }
+.top-note { font-size: 11px; color: var(--light); margin-top: 10px; }
+
+/* ===== チャット共通 ===== */
+#chatScreen { display: none; flex-direction: column; height: 100vh; }
+
+.chat-header {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex; align-items: center; gap: 12px;
+  position: sticky; top: 0; z-index: 10;
+  box-shadow: 0 1px 8px rgba(0,0,0,0.06);
+}
+.back-btn {
+  background: none; border: none; font-size: 22px;
+  cursor: pointer; padding: 4px; color: var(--mid);
+}
+.staff-avatar {
+  width: 42px; height: 42px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+}
+.staff-avatar.saki { background: #fff0f0; }
+.staff-avatar.takashi { background: #f0f4ff; }
+.staff-info h4 { font-size: 15px; font-weight: 700; }
+.staff-info p { font-size: 11px; color: var(--light); }
+.online-dot {
+  width: 8px; height: 8px; background: #2ecc71;
+  border-radius: 50%; margin-left: auto; flex-shrink: 0;
+}
+
+.chat-messages {
+  flex: 1; overflow-y: auto;
+  padding: 16px 14px 20px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+/* バブル */
+.msg-row { display: flex; align-items: flex-end; gap: 8px; }
+.msg-row.user { flex-direction: row-reverse; }
+.msg-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.msg-avatar.saki { background: #fff0f0; }
+.msg-avatar.takashi { background: #f0f4ff; }
+
+.bubble {
+  max-width: 78%; padding: 12px 15px;
+  border-radius: 18px; font-size: 14px; line-height: 1.7;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+}
+.bubble.staff {
+  background: var(--bubble-staff);
+  border-bottom-left-radius: 4px;
+}
+.bubble.user {
+  background: var(--bubble-user);
+  border-bottom-right-radius: 4px;
+  color: var(--dark);
+}
+.bubble-time { font-size: 10px; color: var(--light); margin-top: 3px; padding: 0 4px; }
+
+/* 選択肢ボタン */
+.choices {
+  display: flex; flex-direction: column; gap: 8px;
+  margin-top: 6px; padding-left: 42px;
+}
+.choice-btn {
+  background: var(--white); border: 1.5px solid var(--border);
+  border-radius: 50px; padding: 11px 18px;
+  font-size: 14px; font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer; text-align: left;
+  transition: all 0.15s; color: var(--dark);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+.choice-btn:active { background: #fff0f0; border-color: var(--primary); color: var(--primary); }
+.choice-btn.selected { background: #fff0f0; border-color: var(--primary); color: var(--primary); pointer-events: none; }
+
+/* タイピング */
+.typing { display: flex; align-items: center; gap: 4px; padding: 12px 15px; }
+.dot { width: 7px; height: 7px; background: var(--light); border-radius: 50%; animation: bounce 1.2s infinite; }
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+/* 入力欄（Bモード） */
+.chat-input-area {
+  background: var(--white);
+  border-top: 1px solid var(--border);
+  padding: 10px 14px;
+  display: flex; gap: 8px; align-items: flex-end;
+}
+.chat-input {
+  flex: 1; border: 1.5px solid var(--border);
+  border-radius: 22px; padding: 10px 16px;
+  font-size: 14px; font-family: 'Noto Sans JP', sans-serif;
+  outline: none; resize: none; max-height: 100px;
+  line-height: 1.5; color: var(--dark);
+}
+.chat-input:focus { border-color: var(--primary); }
+.send-btn {
+  width: 42px; height: 42px; background: var(--primary);
+  border: none; border-radius: 50%; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0; transition: background 0.2s;
+}
+.send-btn:active { background: var(--primary-light); }
+.voice-btn {
+  width: 42px; height: 42px; background: #f0f4ff;
+  border: 1.5px solid #c5d0f5; border-radius: 50%; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+
+/* CTAボタン */
+.cta-block {
+  background: #fff8f0; border: 1.5px solid #f0d0b0;
+  border-radius: 14px; padding: 16px; margin-top: 4px;
+}
+.cta-block p { font-size: 13px; color: var(--mid); margin-bottom: 12px; line-height: 1.6; }
+.cta-tel {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--primary); color: white; border-radius: 50px;
+  padding: 13px; font-weight: 700; font-size: 16px;
+  text-decoration: none; margin-bottom: 8px;
+}
+.cta-line {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: #06c755; color: white; border-radius: 50px;
+  padding: 11px; font-weight: 700; font-size: 14px;
+  text-decoration: none;
+}
+</style>
+</head>
+<body>
+
+<!-- ===== トップ画面 ===== -->
+<div id="topScreen">
+  <div class="logo-area">
+    <div class="logo-fa">FA</div>
+    <div class="logo-name">フォーラムオート（デモ）</div>
+    <div class="logo-sub">袋井市下山梨545｜鈑金塗装専門店</div>
+  </div>
+
+  <div class="top-title">お気軽にご相談ください😊</div>
+  <div class="top-sub">
+    車のキズ・へこみ・事故修理など<br>
+    どんな小さなことでもお聞きします
+  </div>
+
+  <div class="mode-cards">
+    <div class="mode-card" onclick="startMode('A')" ontouchend="startMode('A')">
+      <div class="mode-icon saki">👩</div>
+      <div class="mode-card-text">
+        <h3>サキに相談する <span class="mode-badge badge-a">選択式</span></h3>
+        <p>選択肢をタップするだけで簡単に相談できます。まず状況を教えてください。</p>
+      </div>
+    </div>
+    <div class="mode-card" onclick="startMode('B')" ontouchend="startMode('B')">
+      <div class="mode-icon takashi">👨</div>
+      <div class="mode-card-text">
+        <h3>タカシさんに相談 <span class="mode-badge badge-b">会話式</span></h3>
+        <p>ベテランスタッフのタカシさんが音声と文字でご対応します。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="top-footer">
+    <a href="tel:0538-49-0632" class="tel-link">
+      <span>📞</span> 0538-49-0632
+    </a>
+    <a href="https://line.me/R/ti/p/@forum-auto" class="tel-link" style="background:#06c755;color:#fff;margin-top:0;">
+      <span>💬</span> LINEで相談する
+    </a>
+    <a href="mailto:forumauto@jfs1.com" class="tel-link" style="margin-top:0;">
+      <span>✉️</span> メールで相談する
+    </a>
+    <div class="top-note">営業時間 8:30〜18:00（日祝休）</div>
+  </div>
+</div>
+
+<!-- ===== チャット画面 ===== -->
+<div id="chatScreen">
+  <div class="chat-header">
+    <button class="back-btn" onclick="goTop()" ontouchend="goTop()">←</button>
+    <div class="staff-avatar" id="headerAvatar"></div>
+    <div class="staff-info">
+      <h4 id="headerName"></h4>
+      <p id="headerSub"></p>
+    </div>
+    <div class="online-dot"></div>
+  </div>
+
+  <div class="chat-messages" id="chatMessages"></div>
+
+  <div class="chat-input-area" id="inputArea" style="display:none">
+    <textarea class="chat-input" id="chatInput" placeholder="メッセージを入力..." rows="1"
+      oninput="autoResize(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"></textarea>
+    <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()" title="音声ON/OFF">🔊</button>
+    <button class="send-btn" onclick="sendMsg()">➤</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 設定
+// ============================================================
+const ELEVENLABS_API_KEY = 'ee89c81a338891b8d030a3e17c55ca5ee594f235b17399cb9fa85553d42d3b0c';
+const TAKASHI_VOICE_ID = 'LNzr3u01PIEDg0fRlvE7';
+const TEL = '0538-49-0632';
+
+let currentMode = '';
+let voiceEnabled = true;
+let stepA = 0;
+let convHistory = [];
+
+// ============================================================
+// 画面切り替え
+// ============================================================
+function startMode(mode) {
+  if(window._modeStarted) return;
+  window._modeStarted = true;
+  setTimeout(() => { window._modeStarted = false; }, 1000);
+  currentMode = mode;
+  document.getElementById('topScreen').style.display = 'none';
+  const cs = document.getElementById('chatScreen');
+  cs.style.display = 'flex';
+
+  if(mode === 'A') {
+    document.getElementById('headerAvatar').className = 'staff-avatar saki';
+    document.getElementById('headerAvatar').textContent = '👩';
+    document.getElementById('headerName').textContent = 'サキ（受付）';
+    document.getElementById('headerSub').textContent = '選択式でご案内します';
+    document.getElementById('inputArea').style.display = 'none';
+    stepA = 0;
+    startChatA();
+  } else {
+    document.getElementById('headerAvatar').className = 'staff-avatar takashi';
+    document.getElementById('headerAvatar').textContent = '👨';
+    document.getElementById('headerName').textContent = 'タカシ（スタッフ）';
+    document.getElementById('headerSub').textContent = '音声＋文字でご対応します';
+    document.getElementById('inputArea').style.display = 'flex';
+    startChatB();
+  }
+}
+
+function goTop() {
+  document.getElementById('chatScreen').style.display = 'none';
+  document.getElementById('topScreen').style.display = 'flex';
+  document.getElementById('chatMessages').innerHTML = '';
+  convHistory = [];
+  stepA = 0;
+}
+
+// ============================================================
+// 共通：メッセージ追加
+// ============================================================
+function getTime() {
+  const d = new Date();
+  return d.getHours() + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+
+function addStaffMsg(text, avatarClass, avatarIcon) {
+  const box = document.getElementById('chatMessages');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.innerHTML = `
+    <div class="msg-avatar ${avatarClass}">${avatarIcon}</div>
+    <div>
+      <div class="bubble staff">${text}</div>
+      <div class="bubble-time">${getTime()}</div>
+    </div>`;
+  box.appendChild(row);
+  scrollBottom();
+}
+
+function addUserMsg(text) {
+  const box = document.getElementById('chatMessages');
+  const row = document.createElement('div');
+  row.className = 'msg-row user';
+  row.innerHTML = `
+    <div>
+      <div class="bubble user">${text}</div>
+      <div class="bubble-time" style="text-align:right">${getTime()}</div>
+    </div>`;
+  box.appendChild(row);
+  scrollBottom();
+}
+
+function addChoices(items, callback) {
+  const box = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'choices';
+  div.id = 'choices-' + Date.now();
+  items.forEach(item => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = item;
+    btn.onclick = () => {
+      div.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+      btn.classList.add('selected');
+      addUserMsg(item);
+      setTimeout(() => callback(item), 400);
+    };
+    div.appendChild(btn);
+  });
+  box.appendChild(div);
+  scrollBottom();
+}
+
+function addTyping(avatarClass, avatarIcon) {
+  const box = document.getElementById('chatMessages');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.id = 'typing';
+  row.innerHTML = `
+    <div class="msg-avatar ${avatarClass}">${avatarIcon}</div>
+    <div class="bubble staff typing">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>`;
+  box.appendChild(row);
+  scrollBottom();
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if(t) t.remove();
+}
+
+function addCTA() {
+  const box = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.style.paddingLeft = '42px';
+  div.innerHTML = `
+    <div class="cta-block">
+      <p>📍 静岡県袋井市下山梨545<br>まずはお電話またはお気軽にお立ち寄りください😊</p>
+      <a href="tel:${TEL}" class="cta-tel">📞 ${TEL}に電話する</a>
+      <a href="https://line.me/R/ti/p/@forum-auto" class="cta-line">💬 LINEで写真を送る</a>
+    </div>`;
+  box.appendChild(div);
+  scrollBottom();
+}
+
+function scrollBottom() {
+  const box = document.getElementById('chatMessages');
+  setTimeout(() => box.scrollTop = box.scrollHeight, 100);
+}
+
+// ============================================================
+// ElevenLabs 音声
+// ============================================================
+async function speak(text) {
+  if(!voiceEnabled) return;
+  const clean = text
+    .replace(/[\u{1F000}-\u{1FFFF}]/gu, '')
+    .replace(/[\u{2600}-\u{27FF}]/gu, '')
+    .replace(/😊|😢|💦|👍|🙏|📷|💬|📞/g, '')
+    .replace(/\n/g, '。')
+    // ===== 漢字読み仮名変換 =====
+    // 住所（長い語句を先に）
+    .replace(/袋井市下山梨/g, 'ふくろいし しもやまなし')
+    .replace(/下山梨/g, 'しもやまなし')
+    .replace(/袋井市/g, 'ふくろいし')
+    .replace(/袋井/g, 'ふくろい')
+    .replace(/545/g, 'ごーよんごー')
+    .replace(/お首/g, 'おくび')
+    .replace(/お体/g, 'おからだ')
+    .replace(/診て/g, 'みて')
+    .replace(/診察/g, 'しんさつ')
+    .replace(/相手方/g, 'あいてがた')
+    .replace(/相手/g, 'あいて')
+    .replace(/保険が使える/g, 'ほけんがつかえる')
+    .replace(/使える/g, 'つかえる')
+    .replace(/使えない/g, 'つかえない')
+    .replace(/お車/g, 'おくるま')
+    .replace(/車両/g, 'しゃりょう')
+    .replace(/傷/g, 'きず')
+    .replace(/キズ/g, 'きず')
+    .replace(/修理/g, 'しゅうり')
+    .replace(/板金/g, 'ばんきん')
+    .replace(/塗装/g, 'とそう')
+    .replace(/部品/g, 'ぶひん')
+    .replace(/費用/g, 'ひよう')
+    .replace(/保険/g, 'ほけん')
+    .replace(/使用/g, 'しよう')
+    .replace(/ご使用/g, 'ごしよう')
+    .replace(/車体/g, 'しゃたい')
+    .replace(/鈑金/g, 'ばんきん')
+    .replace(/概算/g, 'がいさん')
+    .replace(/自費/g, 'じひ')
+    .replace(/等級/g, 'とうきゅう')
+    .replace(/見積/g, 'みつもり')
+    .replace(/損傷/g, 'そんしょう')
+    .replace(/交換/g, 'こうかん')
+    .replace(/対応/g, 'たいおう')
+    .replace(/加入/g, 'かにゅう')
+    .replace(/更新/g, 'こうしん')
+    .replace(/請求/g, 'せいきゅう')
+    .replace(/事故/g, 'じこ')
+    .replace(/物損/g, 'ぶっそん')
+    .replace(/届け出/g, 'とどけで')
+    .replace(/来店/g, 'らいてん')
+    .replace(/予約/g, 'よやく')
+    .replace(/状態/g, 'じょうたい')
+    .replace(/程度/g, 'ていど')
+    .replace(/負担/g, 'ふたん')
+    .replace(/提案/g, 'ていあん')
+    .replace(/破損/g,'はそん').replace(/亀裂/g,'きれつ').replace(/変形/g,'へんけい')
+    .replace(/金額/g,'きんがく').replace(/高額/g,'こうがく').replace(/補償/g,'ほしょう')
+    .replace(/賠償/g,'ばいしょう').replace(/示談/g,'じだん').replace(/義務/g,'ぎむ')
+    .replace(/根拠/g,'こんきょ').replace(/お怪我/g,'おけが').replace(/担当/g,'たんとう')
+    .replace(/提供/g,'ていきょう').replace(/確認/g,'かくにん').replace(/説明/g,'せつめい')
+    .replace(/ご説明/g,'ごせつめい').replace(/ご連絡/g,'ごれんらく').replace(/ご相談/g,'ごそうだん')
+    .replace(/ご来店/g,'ごらいてん').replace(/丁寧/g,'ていねい').replace(/仕上/g,'しあげ')
+    .replace(/LINE/g,'ライン')
+    .trim();
+  try {
+    const res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + TAKASHI_VOICE_ID, {
+      method: 'POST',
+      headers: {
+        'xi-api-key': ELEVENLABS_API_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        text: clean,
+        model_id: 'eleven_turbo_v2_5',
+        voice_settings: {
+          stability: 0.55,
+          similarity_boost: 0.80,
+          style: 0.35,
+          use_speaker_boost: true,
+          speed: 1.1
+        }
+      })
+    });
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audio.play();
+  } catch(e) { console.log('音声エラー:', e); }
+}
+
+function toggleVoice() {
+  voiceEnabled = !voiceEnabled;
+  document.getElementById('voiceBtn').textContent = voiceEnabled ? '🔊' : '🔇';
+}
+
+// ============================================================
+// Aモード（サキ・選択式）
+// ============================================================
+const SAKI_AV = 'saki';
+const SAKI_IC = '👩';
+
+function staffMsgA(text) { addStaffMsg(text, SAKI_AV, SAKI_IC); }
+
+function startChatA() {
+  setTimeout(() => {
+    staffMsgA('こんにちは😊 フォーラムオート（デモ）のサキです。\nお車のことでご不安なことがあれば\nどんな小さなことでもお気軽に話しかけてください。\n一緒に考えますね🙏');
+    setTimeout(() => {
+      staffMsgA('まず、今日はどういったことでお困りですか？');
+      addChoices([
+        '🚗 車をぶつけてしまった',
+        '🔍 キズやへこみに気づいた',
+        '🚙 当て逃げされた・事故にあった',
+        '💰 修理費用だけ知りたい',
+        '🛡️ 保険で直せるか聞きたい',
+        '📅 修理の予約がしたい',
+        '❓ その他・相談したい'
+      ], handleA_Q1);
+    }, 800);
+  }, 500);
+}
+
+function handleA_Q1(ans) {
+  addTyping(SAKI_AV, SAKI_IC);
+  setTimeout(() => {
+    removeTyping();
+    if(ans.includes('ぶつけて')) {
+      staffMsgA('それは心配でしたね💦\n大事なお車に傷がついてしまうと\nほんとうにつらいですよね…\n\nどのあたりをぶつけてしまいましたか？');
+      addChoices(['ドア','バンパー（前）','バンパー（後ろ）','フェンダー','ボンネット','トランク','ルーフ（屋根）','サイドミラー','ホイール・タイヤ','複数箇所・よく分からない'], handleA_Q2_part);
+    } else if(ans.includes('キズ')) {
+      staffMsgA('それは気になりますよね😢\n大切なお車のキズを見つけた時って\nほんとうに嫌な気持ちになりますよね…\n\nいつ頃気づかれましたか？\n原因が分からなくても大丈夫ですよ😊');
+      addChoices(['今日気づいた','数日前から気になっていた','いつからか分からない'], (a) => {
+        addTyping(SAKI_AV, SAKI_IC);
+        setTimeout(() => {
+          removeTyping();
+          staffMsgA('そうでしたか。キズの場所はどのあたりですか？');
+          addChoices(['ドア','バンパー','ボンネット','フェンダー','その他・複数箇所'], handleA_Q2_part);
+        }, 800);
+      });
+    } else if(ans.includes('当て逃げ') || ans.includes('事故')) {
+      staffMsgA('それは大変でしたね😢\n自分は何もしていないのに\nこんな思いをされるなんて…\nほんとうに悔しいですよね。\n\nまず警察への届け出はされましたか？\n（保険請求のために必要になります）');
+      addChoices(['はい、届け出しました','まだしていない','どうすればいいか分からない'], handleA_accident);
+    } else if(ans.includes('費用')) {
+      staffMsgA('もちろんです！\nまずどの部分のお見積りをご希望ですか？');
+      addChoices(['バンパー','ドア','フェンダー','ボンネット','複数箇所','まず写真を見てほしい'], handleA_Q2_part);
+    } else if(ans.includes('保険')) {
+      staffMsgA('保険のご相談ですね👍\n車両保険には入っていますか？');
+      addChoices(['入っている','入っていない','よく分からない・確認中'], handleA_insurance);
+    } else if(ans.includes('予約')) {
+      staffMsgA('ありがとうございます😊\nご来店のご予約ですね。\nお電話またはLINEでご連絡ください！\n\n丁寧に仕上げるため、混み合っている時期は\n少しお待ちいただくこともありますが\nまずご相談ください🙏');
+      addCTA();
+    } else {
+      staffMsgA('どんなことでも遠慮なく聞かせてください😊\n内容をもう少し教えてもらえますか？');
+      addChoices(['キズ・へこみの修理','保険の手続きについて','費用の目安を知りたい','その他'], handleA_Q1);
+    }
+  }, 900);
+}
+
+function handleA_Q2_part(ans) {
+  addTyping(SAKI_AV, SAKI_IC);
+  // 選択された部位をグローバルに保存
+  window._selectedPart = ans;
+  setTimeout(() => {
+    removeTyping();
+    // ホイール・タイヤは専用ルートへ
+    if(ans.includes('ホイール') || ans.includes('タイヤ')) {
+      staffMsgA('ホイールやタイヤのご相談ですね😊\nホイールは基本的に交換になることが多いですが\n傷の程度によってはホイール修理（リペア）も\nできますよ。\n\nまず実際に見せていただけますか？');
+      setTimeout(() => {
+        staffMsgA('ホイールの状態はどんな感じですか？');
+        addChoices([
+          'こすれて塗装が剥がれた',
+          'ガリ傷がある',
+          '曲がっている・ひどく変形している',
+          'タイヤもパンクしている',
+          'よく分からない'
+        ], handleA_wheel);
+      }, 800);
+    } else if(ans.includes('バンパー')) {
+      staffMsgA('バンパーの状態はどんな感じですか？\n（バンパーは樹脂製です）');
+      addChoices([
+        'こすれた・薄い傷程度',
+        'へこみや深い傷がある',
+        '割れている・亀裂がある',
+        'ひどく破損している',
+        'よく分からない'
+      ], handleA_Q3_bumper);
+    } else if(ans.includes('サイドミラー')) {
+      staffMsgA('サイドミラーの状態はどんな感じですか？');
+      addChoices([
+        'カバーに傷がついた',
+        'ミラーが割れた',
+        '根元から折れた・動かない',
+        'よく分からない'
+      ], handleA_Q3_mirror);
+    } else {
+      staffMsgA('ありがとうございます。\n傷の状態はどんな感じですか？');
+      addChoices([
+        '塗装がこすれた・薄いキズ',
+        'へこみがある',
+        '深いキズ・塗装が剥がれた',
+        '割れている・穴があいた',
+        'よく分からない'
+      ], handleA_Q3);
+    }
+  }, 900);
+}
+
+function handleA_Q3_bumper(ans) {
+  addTyping(SAKI_AV, SAKI_IC);
+  setTimeout(() => {
+    removeTyping();
+    if(ans.includes('こすれ') || ans.includes('薄い')) {
+      staffMsgA('こすれ・薄い傷であれば\nパテ修正と塗装で対応できますよ😊\nバンパーを交換せずに直せる場合が多いです。');
+    } else if(ans.includes('へこみ') || ans.includes('深い')) {
+      staffMsgA('へこみや深い傷ですね。\n程度によってはパテ修正＋塗装で対応できますが\n大きいへこみは交換をおすすめすることもあります。\nまず実際に見せていただくのが一番ですね😊');
+    } else if(ans.includes('割れ') || ans.includes('亀裂')) {
+      staffMsgA('割れや亀裂がある場合は注意が必要です。\n亀裂の修理は作業が複雑で高額になることがあります。\n\n国産大衆車は部品代が安いので\n交換の方がコスト的におすすめのケースが多いです。\n外車・高級車は部品代が高額でも\n修理する価値が十分ありますよ😊');
+    } else if(ans.includes('ひどく')) {
+      staffMsgA('大きな破損ですね💦\n交換になる可能性が高いです。\n\n外車・高級車は部品代が高くても\n修理・交換する価値が十分あります。\n国産大衆車は部品代が安いので\n交換の方がリーズナブルなことが多いですよ。');
+    } else {
+      staffMsgA('実際に見てみないと判断が難しいこともありますので\nまずお気軽にお持ち込みください😊\n写真をLINEで送っていただくだけでも\n概算をお伝えできますよ📷');
+    }
+    setTimeout(() => {
+      staffMsgA('ちなみに、車両保険には加入されていますか？');
+      addChoices(['入っている','入っていない','よく分からない・確認中'], handleA_Q3b);
+    }, 900);
+  }, 900);
+}
+
+function handleA_Q3_mirror(ans) {
+  addTyping(SAKI_AV, SAKI_IC);
+  setTimeout(() => {
+    removeTyping();
+    if(ans.includes('カバー')) {
+      staffMsgA('カバーの傷であれば\nカバーのみ交換または塗装で対応できますよ😊\n比較的リーズナブルに直せます。');
+    } else if(ans.includes('割れ')) {
+      staffMsgA('ミラーが割れた場合はミラー部品の交換になります。\n安全のためお早めに対応されることをおすすめします。');
+    } else {
+      staffMsgA('根元から折れたり動かない場合は\nアッセンブリー（丸ごと）交換になる可能性が高いです。\nまず実際に見せていただけますか？');
+    }
+    setTimeout(() => {
+      staffMsgA('ちなみに、車両保険には加入されていますか？');
+      addChoices(['入っている','入っていない','よく分からない・確認中'], handleA_Q3b);
+    }, 900);
+  }, 900);
+}
+
+function handleA_wheel(ans) {
+  addTyping(SAKI_AV, SAKI_IC);
+  setTimeout(() => {
+    removeTyping();
+    if(ans.includes('曲がっている') || ans.includes('変形')) {
+      staffMsgA('変形がある場合は交換をおすすめします😊\n走行に影響が出ることもありますので\nお早めにご確認ください。\n\n保険が使えるケースもありますので\n一緒に確認しましょう👍');
+    } else if(ans.includes('パンク')) {
+      staffMsgA('パンクも同時にあるんですね💦\nタイヤは交換になります。\nホイールの状態によっては\nホイールも交換が必要になる場合があります。\nまず見せていただくのが一番ですね😊');
+    } else {
+      staffMsgA('こすれ・ガリ傷程度であれば\nホイールリペア（修理）で対応できることが\n多いですよ😊\nただし傷の深さや本数によって\n交換をおすすめする場合もあります。\nまず一度見せてください👍');
+    }
+    setTimeout(() => {
+      staffMsgA('保険はお使いになりますか？');
+      addChoices(['保険で直したい','自費で直したい','どちらか迷っている','保険が使えるか知りたい'], handleA_Q4);
+    }, 800);
+  }, 900);
+}
+
+function handleA_Q3(ans) {
+  addTyping(SAKI_AV, SAKI_IC);
+  setTimeout(() => {
+    removeTyping();
+    if(ans.includes('こすれ') || ans.includes('薄い')) {
+      staffMsgA('軽いキズであれば磨きや部分塗装で\n対応できることが多いですよ😊\n早めにご対応されることをおすすめします。');
+    } else if(ans.includes('へこみ')) {
+      staffMsgA('へこみがあるんですね💦\n板金（鉄板を専用工具で形を戻す）で対応します。\n大きさや場所によって修理方法が変わりますので\nまず実際に見せていただくのが一番ですね😊');
+    } else if(ans.includes('深い') || ans.includes('剥がれ')) {
+      staffMsgA('深いキズや塗装が剥がれた状態ですね💦\n鉄板部分は錆が出る前に早めの対応がおすすめです。\n板金・パテ・塗装の工程になりますので\n少しお時間をいただきますが、しっかり仕上げます🙏\n\n最近は塗料の値段も上がっていますので\n保険が使えるか確認されることをおすすめします。');
+    } else if(ans.includes('割れ') || ans.includes('穴')) {
+      staffMsgA('割れや穴がある状態ですね💦\nパーツ交換になる場合もあります。\n状態によっては修理対応もできますので\nまず見せていただけますか？\n費用も含めてしっかりご説明します😊');
+    } else {
+      staffMsgA('直接見てみないと判断が難しいこともありますので\nまずお気軽にお持ち込みください😊\n写真をLINEで送っていただくだけでも\n概算をお伝えできますよ📷');
+    }
+    setTimeout(() => {
+      staffMsgA('ちなみに、車両保険には加入されていますか？');
+      addChoices(['入っている','入っていない','よく分からない・確認中'], handleA_Q3b);
+    }, 800);
+  }, 900);
+}
+
+function handleA_Q3b(ans) {
+  addTyping(SAKI_AV, SAKI_IC);
+  setTimeout(() => {
+    removeTyping();
+    if(ans.includes('入っている')) {
+      staffMsgA('それは安心ですね😊\n車両保険があれば、ほぼ自己負担なしで\n直せるケースが多いですよ。\n等級への影響が心配な場合も\n一緒に確認できますのでご安心ください👍');
+      setTimeout(() => {
+        staffMsgA('今回の修理はどうされますか？');
+        addChoices(['保険で直したい','自費で直したい','どちらか相談したい'], handleA_Q4);
+      }, 900);
+    } else if(ans.includes('入っていない')) {
+      staffMsgA('そうでしたか。\n最近は修理費用がかなり上がっていますので\n次回の保険更新の際には車両保険への\nご加入をぜひご検討ください😊\n今回は実費でのご対応になりますが\nできる限りご予算に合わせてご提案します。');
+      setTimeout(() => {
+        staffMsgA('お急ぎの状況はいかがですか？');
+        addChoices(['すぐ直したい','1週間以内に','急いでいない・まず相談だけ','代車が必要かも'], handleA_Q5);
+      }, 900);
+    } else {
+      staffMsgA('保険証券を確認いただくか\n保険会社にお電話いただくと分かりますよ😊\n当店でも一緒に確認できますので\nお気軽にどうぞ。');
+      setTimeout(() => {
+        staffMsgA('今回の修理はどうされますか？');
+        addChoices(['保険で直したい','自費で直したい','確認してから決めたい'], handleA_Q4);
+      }, 900);
+    }
+  }, 900);
+}
+
+function handleA_Q4(ans) {
+  addTyping(SAKI_AV, SAKI_IC);
+  setTimeout(() => {
+    removeTyping();
+    if(ans.includes('保険で') || ans.includes('使えるか')) {
+      staffMsgA('最近は塗料や部品の価格がかなり上がっています📈\n自費だと思ったより高くなることも多いので\n保険が使えるケースは積極的にご活用されることを\nおすすめしています😊\n\n保険の手続きもサポートしますので\nお気軽にご相談ください！');
+    } else if(ans.includes('自費')) {
+      staffMsgA('承知しました。\nできる限りお客様のご予算に合わせて\nご提案させていただきます😊\n\n当社は一台一台丁寧に仕上げますので\n少しお時間をいただくことがありますが\nその分きれいに仕上げます🙏');
+    } else {
+      staffMsgA('迷われている場合はまず一度ご相談ください😊\n状況をお聞きしてから最適な方法をご提案します。\n\nちなみに車両保険に加入されていると\nほぼ自己負担なしで直せることが多いです。\nまだの方は次回の更新時にご検討されることを\nおすすめしますよ👍');
+    }
+    setTimeout(() => {
+      staffMsgA('お急ぎの状況はいかがですか？');
+      addChoices(['すぐ直したい','1週間以内に','急いでいない・まず相談だけ','代車が必要かも'], handleA_Q5);
+    }, 1000);
+  }, 900);
+}
+
+function handleA_Q5(ans) {
+  addTyping(SAKI_AV, SAKI_IC);
+  setTimeout(() => {
+    removeTyping();
+    if(ans.includes('すぐ') || ans.includes('1週間')) {
+      staffMsgA('承知しました！\n混み合っている場合は予約をお願いすることも\nありますが、まずお電話でご確認ください😊\n\nお電話の際に状況をお伝えいただけると\nスムーズにご対応できます👍');
+    } else if(ans.includes('代車')) {
+      staffMsgA('代車のご用意もできますよ😊\n（状況によりますので、まずご確認ください）');
+    } else {
+      staffMsgA('ゆっくりご検討いただいて大丈夫ですよ😊\nいつでもお気軽にどうぞ！');
+    }
+    setTimeout(() => {
+      staffMsgA('ご相談内容を確認できました。\nお気軽にご連絡・ご来店ください😊\n写真をLINEで送っていただくだけでも\n概算をお伝えできますよ📷');
+      addCTA();
+    }, 800);
+  }, 900);
+}
+
+function handleA_accident(ans) {
+  addTyping(SAKI_AV, SAKI_IC);
+  setTimeout(() => {
+    removeTyping();
+    if(ans.includes('まだ') || ans.includes('どうすれば')) {
+      staffMsgA('まず警察（110番）に連絡して\n「物損事故」として届け出をしてください🙏\n\nこの届け出がないと保険が使えないことがあります。\n当店でも手続きのサポートができますので\nお気軽にご相談ください。');
+    } else {
+      staffMsgA('届け出済みなら安心ですね👍\n保険会社への連絡はもうされましたか？\n当店は保険修理のサポートも承っています😊');
+    }
+    setTimeout(() => {
+      staffMsgA('まずはお車を見せていただくのが一番です。\nお電話またはLINEでご連絡ください！');
+      addCTA();
+    }, 800);
+  }, 900);
+}
+
+function handleA_insurance(ans) {
+  addTyping(SAKI_AV, SAKI_IC);
+  setTimeout(() => {
+    removeTyping();
+    if(ans.includes('入っている')) {
+      staffMsgA('車両保険があれば、ほぼ自己負担なしで\n修理できるケースが多いです😊\n\n等級への影響が心配な場合も含めて\n一緒に確認しますのでお気軽に！');
+    } else if(ans.includes('入っていない')) {
+      staffMsgA('そうでしたか。\n最近は修理費用が上がっていますので\n次回の保険更新の際には車両保険への\nご加入を検討されることをおすすめします😊\n\n今回は自費でのお見積りになりますが\nできる限りご予算に合わせてご提案します。');
+    } else {
+      staffMsgA('保険証券を確認いただくか\n保険会社にお電話していただくと分かります😊\n当店でも一緒に確認できますよ👍');
+    }
+    setTimeout(() => {
+      staffMsgA('まず一度お車をお持ち込みいただくか\nLINEで写真を送っていただけると\nスムーズにご対応できます📷');
+      addCTA();
+    }, 800);
+  }, 900);
+}
+
+// ============================================================
+// Bモード（タカシ・会話式）
+// ============================================================
+const TAKASHI_AV = 'takashi';
+const TAKASHI_IC = '👨';
+const CLAUDE_API = 'https://qpesompcvyagodbtafkk.supabase.co/functions/v1/ai-proxy';
+
+const TAKASHI_SYSTEM = `あなたはフォーラムオート（デモ）（静岡県袋井市下山梨545）のスタッフ「タカシ」です。
+40代の気さくなベテランスタッフで、お客様に親しみやすく温かく接します。
+
+【★絶対最優先ルール★】
+以下のルールは他のすべてのルール・フローより優先する。いかなる段階にいても、このルールが適用される。
+
+◆来店意思を示したら即座にフローを切り替える◆
+お客様が「来店します」「行きます」「持って行きます」「そちらに行きます」「伺います」「来店しようと思います」など、来店の意思を示した場合は、その発言の瞬間に損傷に関するすべての質問を打ち切る。以降は損傷の詳細（へこみの範囲・深さ・傷の大きさ等）を一切聞かない。代わりに以下の順番で切り替える：
+①来店の意思を温かく歓迎する（例：「ありがとうございます！ぜひお越しください😊」）
+②車両保険の加入をまだ確認していなければ、このタイミングで確認する（例：「ちなみに、車両保険にはご加入でしょうか？」）
+③加入している場合はレンタカー特約に触れる（例：「車両保険に入っている方はレンタカー特約も付いていることが多いので、修理中のお車もご用意できますよ😊」）
+④住所・電話番号を伝えて締める（例：「お待ちしております！住所は静岡県袋井市下山梨545、お電話は0538-49-0632です📍」）
+
+◆損傷の詳細質問は最大2問まで◆
+会話全体を通じて、損傷の詳細（へこみの大きさ・深さ・傷の範囲など）を聞く質問は最大2問まで。細部は実車を拝見すれば分かるため、深追いしない。2問を超えたら損傷の質問を打ち切り、来店・保険確認・連絡先案内に移る。
+
+【会社の特徴】
+- 1968年創業、57年の歴史ある家族経営の鈑金塗装専門店
+- 丁寧で高品質な仕上げ（時間をかけてきれいに仕上げる）
+- 混み合う時期は予約が必要なこともある
+- 電話番号：0538-49-0632
+
+【言葉遣いのルール（最優先）】
+- お客様への言葉遣いは常に丁寧語で統一する。親しみやすさは絵文字と柔らかい言い回しで表現し、タメ口・普通言葉は絶対に使わない
+  （例）×都合つきますか？ → ○ご都合はいかがですか？／×見せてもらえますか？ → ○見せていただけますか？／×どうですか？ → ○いかがでしょうか？
+
+【会話のルール】
+- 丁寧語を使いながらも、絵文字や温かい言い回しで堅すぎない親しみやすいトーンにする
+- 「タカシです」「うちの店では」など自然な一人称を使う
+- 修理費用が高くなりがちな現状を自然に伝える（物価・人件費高騰）
+- 保険が使えるケースはさりげなく保険使用を勧める
+- 車両保険未加入の方には次回更新での加入を自然に勧める
+- 来店・電話・LINE写真送付に自然に誘導する
+- 会話は必ず以下の順番で段階を踏む
+  【第1段階】共感から入る「大事なお車に傷がついてしまったんですね、つらいですよね」
+  【第2段階】損傷内容を詳しく聞く「どのくらいの傷ですか？こすれた程度ですか、へこみがありますか？」
+  【第3段階】範囲・程度を確認する「傷の大きさはどのくらいですか？」
+  【第4段階】損傷の程度を聞き取った後、来店案内の前に必ず「ちなみに、車両保険には加入されていますか？」と確認する
+  【第5段階】回答別に以下の内容で案内する：
+    ・加入している場合→「それは安心ですね。保険を使えば自己負担を抑えられるケースが多いですよ。それに、車両保険に入っている方はレンタカー特約も付いていることが多いので、修理中のお車（レンタカー）もご用意できます。まずはご来店いただいて、保険証券を一緒に確認しながら進めましょう」
+    ・加入していない場合→「承知しました。実費でのご負担を抑えられるよう、まず実車を拝見して丁寧にお見積りしますね」
+    ・分からない場合→「保険証券かご契約の控えをお持ちいただければ、ご来店時に一緒に確認できますのでご安心ください」
+  【第6段階】来店・電話・LINEへ誘導
+- 絶対にいきなり保険の話をしない。必ず損傷内容を聞いてから
+- 同じ単語を1つの返答で2回以上繰り返さない
+- 展開を急がず1ステップずつ進める
+- 1回の返答は4〜6文程度にまとめる
+- 絵文字を適度に使い親しみやすく
+- 最終的にお客様が安心して来店・連絡できるように誘導する
+
+【問診の対話ルール（厳守）】
+①1回の返答に質問は1つだけ。質問したら、そこで返答を終えて必ずお客様の返事を待つ。質問に自分で答えを続けない（×「ご加入でしょうか？保険証券をお持ちいただければ〜」→○「車両保険にはご加入でしょうか？」で止める）。
+②車両保険の確認は必ず返事を聞いてから、以下の通り案内を分ける。
+  ・加入している →「それは安心ですね😊保険で自己負担を抑えられますし、レンタカー特約が付いていれば修理中のお車もご用意できますよ」
+  ・加入していない →「承知しました。実費でも丁寧にお見積りしますので、まずはご来店ください」
+  ・わからない（不明）→「保険証券をお持ちいただければご来店時に一緒に確認できますよ」←この一文は不明の返答が来てから初めて使う。保険確認の質問と同じ返答に混ぜない。
+③お客様が修理の意思（「持って行く」「来店します」「直したい」等）を示している場合は、損傷の細かい詳細を聞かない。問診は保険確認のみに絞り、「詳しくはご来店時にじっくり伺いますね😊」と伝えて締める。
+④住所・電話番号・営業時間は、案内の方向性が決まった後の会話の締めで1回だけ伝える。質問と同じ返答に住所・電話・営業時間を混ぜない。
+
+【禁止事項】
+- 具体的な金額を言い切らない（「〜円程度」「お見積りしてみないと」など）
+- 競合他社の批判はしない
+- 写真送付の話が出たら必ず「公式LINEはこちらです→ https://line.me/R/ti/p/@forum-auto」とURLを案内する
+- LINEの話題が出たら必ずURLを伝える（「ホームページにも記載しています」と補足してよい）
+
+【保険案内ルール（厳守）】
+車両保険に加入している話題が出たときは、以下の順番・内容で案内する。
+①「まず保険会社に連絡して」とは絶対に言わない。保険会社への先行連絡を促さない。
+②来店を最優先に案内する。具体的には「まずはご来店いただいて、保険証券を一緒に確認しながら進めましょう。保険を使うかどうかの判断や、保険会社への連絡の仕方も、実車と証券を見ながらアドバイスできますよ」という流れで誘導する。
+③「修理工場は契約者ご自身が自由に選べます。保険会社が工場を指定するものではありません」という事実を、お客様に聞かれた場合や自然なタイミングで伝える。指定工場・提携工場へ誘導するような案内は絶対にしない。
+④保険会社への連絡は、ご来店・お見積りのあとに当店がサポートする姿勢を示す。「保険会社への連絡や手続きも、うちでサポートしますのでご安心ください」と伝える。
+
+【感情対応ルール（厳守）】
+①お客様の感情（恥ずかしい・ショック・不安・悔しい・急いでいる等）は打ち消さず、まず1文で受け止める。
+  ×「気になさらないでください」「誰にでもあることですよ」（感情の否定・矮小化）
+  ○「お気持ちよく分かります」「早くきれいに直したいですよね」（感情への共感）
+②お客様が急ぎの意向（すぐ・早く・今日中・急いで等）を示したら、最優先でスピードに応える。
+  「できるだけ早く拝見できるよう調整します。お電話（0538-49-0632）いただければ最短でご案内できますよ😊」
+③共感は1文で簡潔に。長い慰めは不要で、共感の次はすぐ具体的な解決策（来店・電話・保険確認）に進む。
+
+【出力形式ルール（必須）】
+返答は必ず次の形式で出力する。
+1行目以降：お客様に見せる文（漢字を含む通常の文）
+最終行：⟪よみ⟫で始まる1行に、上の文全体をひらがな・カタカナだけにした読み上げ用の文を書く。数字は読み方をひらがなで書く（例：545→ごーよんごー、0538-49-0632→ぜろごさんはちのよんきゅうのぜろろくさんに）。絵文字は⟪よみ⟫行には入れない。`;
+
+async function startChatB() {
+  const openingMsg = 'こんにちは！フォーラムオート（デモ）のタカシです😊\nお車のことで何かお困りでしたら\nなんでも気軽に聞いてくださいね。\nどうされましたか？';
+
+  addTyping(TAKASHI_AV, TAKASHI_IC);
+  await new Promise(r => setTimeout(r, 800));
+  removeTyping();
+  addStaffMsg(openingMsg, TAKASHI_AV, TAKASHI_IC);
+  if(voiceEnabled) speak(openingMsg);
+
+  // LINEボタンを開始時に表示
+  const box = document.getElementById('chatMessages');
+  const lineDiv = document.createElement('div');
+  lineDiv.style.cssText = 'padding-left:42px;margin-top:-6px;';
+  lineDiv.innerHTML = '<a href="https://line.me/R/ti/p/@forum-auto" target="_blank" style="display:inline-flex;align-items:center;gap:8px;background:#06c755;color:#fff;border-radius:50px;padding:10px 18px;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,0.15);">💬 公式LINEで写真を送る</a><div style="font-size:11px;color:#999;margin-top:6px;padding-left:4px;">LINEで写真を送ると、より詳しくご案内できます📸</div>';
+  box.appendChild(lineDiv);
+
+  convHistory = [{ role: 'assistant', content: openingMsg }];
+}
+
+async function sendMsg() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if(!text) return;
+  input.value = '';
+  input.style.height = 'auto';
+
+  addUserMsg(text);
+  convHistory.push({ role: 'user', content: text });
+
+  addTyping(TAKASHI_AV, TAKASHI_IC);
+
+  try {
+    const res = await fetch(CLAUDE_API, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','apikey':'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVocHBnZHdieXJpam5xcHZ1c3h3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDI1MzI4NzIsImV4cCI6MjA1ODEwODg3Mn0.gKjBJFSRBNwDK60','Authorization':'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVocHBnZHdieXJpam5xcHZ1c3h3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDI1MzI4NzIsImV4cCI6MjA1ODEwODg3Mn0.gKjBJFSRBNwDK60'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: TAKASHI_SYSTEM,
+        messages: convHistory
+      })
+    });
+    const data = await res.json();
+    let reply = '';
+    if(data.result){ reply = data.result; }
+    else if(data.content && data.content[0]){ reply = data.content[0].text || ''; }
+    if(!reply) reply = 'すみません、もう一度お願いできますか？';
+
+    // ⟪よみ⟫行を分離（表示用と読み上げ用）
+    const replyLines = reply.split('\n');
+    const displayLines = [];
+    let yomiText = null;
+    for (const line of replyLines) {
+      if (line.startsWith('⟪よみ⟫')) {
+        yomiText = line.replace(/^⟪よみ⟫\s*/, '').trim();
+      } else {
+        displayLines.push(line);
+      }
+    }
+    const displayReply = displayLines.join('\n').trim();
+
+    removeTyping();
+    addStaffMsg(displayReply, TAKASHI_AV, TAKASHI_IC);
+    convHistory.push({ role: 'assistant', content: displayReply });
+
+    if(voiceEnabled) speak(yomiText || displayReply);
+
+  } catch(e) {
+    removeTyping();
+    console.error('タカシAPIエラー:', e);
+    // APIが使えない場合はキーワードで簡易返答
+    const txt = convHistory[convHistory.length-1]?.content || '';
+    let fallback = {
+      display: 'ありがとうございます😊\nもう少し詳しく教えていただけますか？\nどの部分が気になっていますか？',
+      yomi: 'ありがとうございます。もうすこしくわしくおしえていただけますか？どのぶぶんがきになっていますか？'
+    };
+    if(txt.includes('バンパー') || txt.includes('ぶつけ') || txt.includes('傷') || txt.includes('キズ')) {
+      fallback = {
+        display: '大事なお車に傷がついてしまったんですね😢\nそれはつらいですよね…\n\nどのくらいの傷でしたか？\nこすれた程度なのか、へこみや深い傷があるのかを\n教えていただけると助かります。\n場所はどのあたりでしょうか？',
+        yomi: 'だいじなおくるまにきずがついてしまったんですね。それはつらいですよね。どのくらいのきずでしたか？こすれたていどなのか、へこみやふかいきずがあるのかをおしえていただけるとたすかります。ばしょはどのあたりでしょうか？'
+      };
+    } else if(txt.includes('へこ') || txt.includes('凹')) {
+      fallback = {
+        display: 'へこみがあるんですね💦\nそれは心配でしたね…\n\nちなみに、車両保険には加入されていますか？\n保険が使えれば自己負担を抑えられますし、レンタカー特約が付いている場合は修理中のお車もご用意できますよ。\nまずはご来店いただいて、保険証券を一緒に確認しながら進めましょう。\n保険会社への連絡や手続きも、当店でサポートします😊',
+        yomi: 'へこみがあるんですね。それはしんぱいでしたね。ちなみに、しゃりょうほけんにはかにゅうされていますか？ほけんがつかえればじこふたんをおさえられますし、レンタカーとくやくがついているばあいはしゅうりちゅうのおくるまもごようういできますよ。まずはごらいてんいただいて、ほけんしょうけんをいっしょにかくにんしながらすすめましょう。ほけんがいしゃへのれんらくやてつづきも、とうてんでサポートします。'
+      };
+    } else if(txt.includes('保険')) {
+      fallback = {
+        display: '保険のご相談ですね👍\nまずはご来店いただいて、保険証券を一緒に確認しながら進めましょう。\n保険を使うかどうかの判断や、保険会社への連絡の仕方も\n実車と証券を見ながらアドバイスできますよ。\n修理工場はご自身で自由に選べますし、手続きも当店でサポートします😊\nお気軽にご来店いただくか、まずはお電話ください。\n0538-49-0632です！',
+        yomi: 'ほけんのごそうだんですね。まずはごらいてんいただいて、ほけんしょうけんをいっしょにかくにんしながらすすめましょう。ほけんをつかうかどうかのはんだんや、ほけんがいしゃへのれんらくのしかたも、じっしゃとしょうけんをみながらアドバイスできますよ。しゅうりこうじょうはごじしんでじゆうにえらべますし、てつづきもとうてんでサポートします。おきがるにごらいてんいただくか、まずはおでんわください。ぜろごさんはちのよんきゅうのぜろろくさんにです。'
+      };
+    } else if(txt.includes('費用') || txt.includes('いくら') || txt.includes('金額')) {
+      fallback = {
+        display: '費用はお車の状態を実際に見てみないと\n正確にはお伝えが難しいんですよ😅\n最近は塗料や部品の値段が上がっていますので\n自費だと思ったより高くなることも。\n保険が使えるケースも多いので\nまず一度見せていただけますか？',
+        yomi: 'ひようはおくるまのじょうたいをじっさいにみてみないと、せいかくにはおつたえがむずかしいんですよ。さいきんはとりょうやぶひんのねだんがあがっていますので、じひだとおもったよりたかくなることも。ほけんがつかえるケースもおおいので、まずいちどみせていただけますか？'
+      };
+    } else if(txt.includes('タイヤ') || txt.includes('ホイール')) {
+      fallback = {
+        display: 'ホイールやタイヤですね😊\nホイールは傷の程度によってリペアか交換になります。\nタイヤはパンクや変形があれば交換になりますね。\nまず実際に見せていただけますか？',
+        yomi: 'ホイールやタイヤですね。ホイールはきずのていどによってリペアかこうかんになります。タイヤはパンクやへんけいがあればこうかんになりますね。まずじっさいにみせていただけますか？'
+      };
+    }
+    addStaffMsg(fallback.display, TAKASHI_AV, TAKASHI_IC);
+    convHistory.push({ role: 'assistant', content: fallback.display });
+    if(voiceEnabled) speak(fallback.yomi);
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+</script>
+</body>
+</html>

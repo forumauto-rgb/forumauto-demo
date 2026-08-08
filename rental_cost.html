@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>レンタカー原価分析 | フォーラムオート（デモ）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f4f4f0;--surface:#fff;--border:#e0dfd8;
+  --text:#1a1a18;--text2:#6b6b65;--text3:#9b9b94;
+  --accent:#c0392b;--green:#1a7a52;--green-bg:#e8f5ee;
+  --amber:#b8620a;--amber-bg:#fef3e2;--blue:#1a5fa8;--blue-bg:#e8f0fb;
+  --red-bg:#fdecea;--radius:10px;--radius-sm:6px;
+  --purple:#6a1b9a;--purple-bg:#f3e5f5;
+}
+body{font-family:'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;}
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.header h1{font-size:15px;font-weight:600;}
+.header-left{display:flex;align-items:center;gap:10px;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block;}
+a.home-btn{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text2);text-decoration:none;padding:5px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);}
+.container{max-width:1000px;margin:0 auto;padding:18px 20px 50px;}
+
+/* セクション区切りラベル */
+.section-block{margin-bottom:24px;}
+.section-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:10px 16px;border-radius:var(--radius);font-size:14px;font-weight:700;letter-spacing:0.03em;}
+.section-header.blue{background:var(--blue);color:#fff;}
+.section-header.green{background:#1a7a52;color:#fff;}
+.section-header.purple{background:var(--purple);color:#fff;}
+.section-header.orange{background:#b8620a;color:#fff;}
+.section-num{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
+
+/* ① 期間指定パネル */
+.period-panel{background:var(--surface);border:3px solid var(--blue);border-radius:var(--radius);padding:15px 18px;}
+.period-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.period-row label{font-size:12px;color:var(--text2);white-space:nowrap;}
+.period-row input[type=date]{padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:inherit;}
+.period-row button{padding:7px 16px;border:none;border-radius:var(--radius-sm);background:var(--blue);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}
+.period-row button:hover{opacity:0.85;}
+.quick-btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+.quick-btn{padding:4px 12px;border:1px solid var(--border);border-radius:20px;background:var(--bg);font-size:11px;cursor:pointer;font-family:inherit;color:var(--text2);}
+.quick-btn:hover{background:var(--blue-bg);border-color:var(--blue);color:var(--blue);}
+
+/* 実績サマリー */
+.actual-summary{background:var(--blue-bg);border:1px solid #b3cef5;border-radius:var(--radius);padding:15px 18px;margin-top:12px;}
+.actual-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+.actual-item{background:var(--surface);border-radius:var(--radius-sm);padding:12px 14px;}
+.actual-item .a-lbl{font-size:11px;color:var(--text3);margin-bottom:3px;}
+.actual-item .a-val{font-size:18px;font-weight:700;color:var(--blue);}
+.actual-item .a-val.green{color:var(--green);}
+.actual-item .a-val.red{color:var(--accent);}
+.actual-item .a-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+
+/* 実績テーブル */
+.actual-table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:15px;margin-top:12px;overflow-x:auto;}
+
+/* ② 経費パネル */
+.expense-panel{background:var(--surface);border:3px solid var(--purple);border-radius:var(--radius);padding:18px;}
+.expense-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px;}
+.exp-item{display:flex;flex-direction:column;gap:4px;}
+.exp-item label{font-size:11px;font-weight:700;color:var(--text2);}
+.exp-item input{padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-family:inherit;text-align:right;}
+.exp-item .exp-hint{font-size:10px;color:var(--text3);}
+.exp-total{background:var(--purple-bg);border:2px solid var(--purple);border-radius:var(--radius-sm);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;}
+.exp-total .et-lbl{font-size:13px;font-weight:700;color:var(--purple);}
+.exp-total .et-val{font-size:20px;font-weight:700;color:var(--purple);}
+.exp-total .et-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+
+/* ③ シミュレーター */
+.sim-panel{background:var(--surface);border:3px solid #1a7a52;border-radius:var(--radius);padding:18px;}
+.sim-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.sim-row label{font-size:13px;color:var(--text2);}
+.sim-row input[type=range]{flex:1;min-width:150px;accent-color:#1a7a52;}
+.sim-row strong{font-size:15px;font-weight:700;color:#1a7a52;min-width:40px;}
+.sim-result{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;}
+.sim-item{background:var(--bg);border-radius:var(--radius-sm);padding:10px 12px;}
+.sim-item .si-lbl{font-size:11px;color:var(--text3);margin-bottom:2px;}
+.sim-item .si-val{font-size:16px;font-weight:700;color:var(--green);}
+.sim-item .si-val.blue{color:var(--blue);}
+.sim-item .si-val.red{color:var(--accent);}
+
+/* ④ 車両別 */
+.cars{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;}
+.car-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:15px;}
+.car-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
+.car-name{font-size:15px;font-weight:600;}
+.car-plate{font-size:11px;color:var(--text3);margin-top:2px;}
+.status-badge{font-size:11px;padding:3px 10px;border-radius:10px;font-weight:600;}
+.s-ok{background:var(--green-bg);color:var(--green);}
+.s-out{background:var(--amber-bg);color:var(--amber);}
+.fare-section{margin-bottom:10px;}
+.fare-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12px;}
+.fare-lbl{color:var(--text2);}
+.fare-val{font-weight:600;}
+.bar-wrap{height:6px;background:var(--border);border-radius:3px;margin-bottom:8px;position:relative;}
+.bar-cost{height:6px;border-radius:3px;background:var(--accent);position:absolute;left:0;top:0;}
+.bar-profit{height:6px;border-radius:3px;background:var(--green);position:absolute;top:0;}
+.days-row{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+.days-row label{font-size:12px;color:var(--text2);white-space:nowrap;}
+.days-row input[type=number]{width:60px;padding:4px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;text-align:center;font-family:inherit;}
+.days-row .period-profit{font-size:13px;font-weight:700;color:var(--green);margin-left:auto;}
+
+/* テーブル共通 */
+.annual-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:15px;overflow-x:auto;margin-top:12px;}
+.annual-card h3{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:12px;}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:500px;}
+th{text-align:left;padding:7px 10px;color:var(--text3);font-weight:500;border-bottom:1px solid var(--border);font-size:11px;letter-spacing:0.04em;}
+td{padding:8px 10px;border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+td.num{text-align:right;font-variant-numeric:tabular-nums;}
+td.g{text-align:right;font-weight:600;color:var(--green);font-variant-numeric:tabular-nums;}
+td.r{text-align:right;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;}
+.loading{text-align:center;padding:30px;color:var(--text3);}
+.err{background:var(--red-bg);color:var(--accent);border:1px solid #f5c6c6;border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;margin-bottom:14px;}
+.no-data{text-align:center;padding:20px;color:var(--text3);font-size:13px;}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-left">
+    <span class="dot"></span>
+    <h1>レンタカー原価分析</h1>
+  </div>
+  <a href="ダッシュボード.html" class="home-btn">🏠 ホーム</a>
+</div>
+
+<div class="container">
+  <div id="errArea"></div>
+
+  <!-- ① 実績集計 -->
+  <div class="section-block">
+    <div class="section-header blue">
+      <div class="section-num">①</div>
+      📅 実績集計（実際の貸出データ）
+    </div>
+    <div class="period-panel">
+      <div class="period-row">
+        <label>開始日</label>
+        <input type="date" id="dateStart">
+        <label>〜 終了日</label>
+        <input type="date" id="dateEnd">
+        <button onclick="loadActual()">🔍 集計する</button>
+      </div>
+      <div class="quick-btns">
+        <button class="quick-btn" onclick="setRange(0)">今月</button>
+        <button class="quick-btn" onclick="setRange(1)">先月</button>
+        <button class="quick-btn" onclick="setRange(3)">過去3ヶ月</button>
+        <button class="quick-btn" onclick="setRange(6)">過去6ヶ月</button>
+        <button class="quick-btn" onclick="setRange(12)">過去1年</button>
+        <button class="quick-btn" onclick="setRange(-1)">今年度</button>
+      </div>
+    </div>
+    <div class="actual-summary" id="actualSummary" style="display:none;">
+      <div class="actual-grid" id="actualGrid"></div>
+    </div>
+    <div class="actual-table-wrap" id="actualTableWrap" style="display:none;">
+      <h3>🚗 車両別 実績一覧 <span id="actualPeriodLabel" style="font-weight:400;color:var(--text3);font-size:12px;"></span></h3>
+      <table>
+        <thead>
+          <tr>
+            <th>車種</th>
+            <th style="text-align:right">貸出件数</th>
+            <th style="text-align:right">実稼働日数</th>
+            <th style="text-align:right">稼働率</th>
+            <th style="text-align:right">空き日数</th>
+            <th style="text-align:right">機会損失</th>
+            <th style="text-align:right">実売上</th>
+            <th style="text-align:right">期間原価</th>
+            <th style="text-align:right">純利益</th>
+            <th style="text-align:right">利益率</th>
+          </tr>
+        </thead>
+        <tbody id="actualBody"></tbody>
+        <tfoot id="actualFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- ② 経費入力 -->
+  <div class="section-block">
+    <div class="section-header purple">
+      <div class="section-num">②</div>
+      💴 共通経費入力（全車両で按分）
+    </div>
+    <div class="expense-panel">
+      <div class="expense-grid">
+        <div class="exp-item">
+          <label>🏠 駐車場代（月額・円）</label>
+          <input type="number" id="expParking" value="0" oninput="updateExpenses()">
+          <div class="exp-hint">※ 月額を入力 → 年額自動計算</div>
+        </div>
+        <div class="exp-item">
+          <label>🛡 自動車保険料（年額合計・円）</label>
+          <input type="number" id="expInsurance" value="0" oninput="updateExpenses()">
+          <div class="exp-hint">※ 全車両分の合計</div>
+        </div>
+        <div class="exp-item">
+          <label>📋 自動車税（年額合計・円）</label>
+          <input type="number" id="expTax" value="0" oninput="updateExpenses()">
+          <div class="exp-hint">※ 全車両分の合計</div>
+        </div>
+        <div class="exp-item">
+          <label>🔧 車検積立（年額合計・円）</label>
+          <input type="number" id="expShaken" value="0" oninput="updateExpenses()">
+          <div class="exp-hint">※ 車検費用 ÷ 2年で入力</div>
+        </div>
+        <div class="exp-item">
+          <label>🧹 清掃・消耗品（年額・円）</label>
+          <input type="number" id="expCleaning" value="0" oninput="updateExpenses()">
+          <div class="exp-hint">※ 洗車・芳香剤など</div>
+        </div>
+        <div class="exp-item">
+          <label>📝 その他経費（年額・円）</label>
+          <input type="number" id="expOther" value="0" oninput="updateExpenses()">
+          <div class="exp-hint">※ 人件費按分・管理費など</div>
+        </div>
+      </div>
+      <div class="exp-total">
+        <div>
+          <div class="et-lbl">💴 年間経費合計</div>
+          <div class="et-sub" id="expDailyLabel">1日あたり: ¥0</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="et-val" id="expTotalVal">¥0</div>
+          <div class="et-sub" id="expMonthlyLabel">月額: ¥0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ シミュレーター -->
+  <div class="section-block">
+    <div class="section-header green">
+      <div class="section-num">③</div>
+      📊 稼働率シミュレーター（経費込み試算）
+    </div>
+    <div class="sim-panel">
+      <div class="sim-row">
+        <label>稼働率</label>
+        <input type="range" id="simRate" min="0" max="100" value="50" step="1">
+        <strong id="simRateVal">50%</strong>
+        <label style="margin-left:8px;">年間稼働日数 <strong id="simDays" style="color:#1a7a52;">183日</strong></label>
+      </div>
+      <div class="sim-result" id="simResult"></div>
+      <div class="annual-card" id="annualCard" style="display:none;margin-top:0;border:none;padding:0;">
+        <h3 style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">年間試算一覧（稼働率 <span id="annualRateLabel">50</span>%・経費込み）</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>車種</th>
+              <th style="text-align:right">日額料金</th>
+              <th style="text-align:right">1日車両原価</th>
+              <th style="text-align:right">1日経費按分</th>
+              <th style="text-align:right">1日純利益</th>
+              <th style="text-align:right">年間売上</th>
+              <th style="text-align:right">年間純利益</th>
+            </tr>
+          </thead>
+          <tbody id="annualBody"></tbody>
+          <tfoot id="annualFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ④ 車両別原価 -->
+  <div class="section-block">
+    <div class="section-header orange">
+      <div class="section-num">④</div>
+      🚗 車両別 原価・収益カード
+    </div>
+    <div class="cars" id="carsArea"><div class="loading">読み込み中...</div></div>
+  </div>
+
+</div>
+
+<script>
+var SB='https://qpesompcvyagodbtafkk.supabase.co';
+var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZXNvbXBjdnlhZ29kYnRhZmtrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYxMzIxMjIsImV4cCI6MjEwMTcwODEyMn0.1QR4-aSsi-EHh9bkRv0x80XPisc3e1gdYjzLuwNZJEA';
+var HDR={'apikey':KEY,'Authorization':'Bearer '+KEY};
+var cars=[];
+
+function fmt(n){return '¥'+Math.round(n).toLocaleString('ja-JP');}
+function fmtM(n){return '¥'+(Math.round(n)/10000).toFixed(1)+'万';}
+
+// ★ 経費合計取得
+function getAnnualExpense(){
+  var parking=(parseInt(document.getElementById('expParking').value)||0)*12;
+  var insurance=parseInt(document.getElementById('expInsurance').value)||0;
+  var tax=parseInt(document.getElementById('expTax').value)||0;
+  var shaken=parseInt(document.getElementById('expShaken').value)||0;
+  var cleaning=parseInt(document.getElementById('expCleaning').value)||0;
+  var other=parseInt(document.getElementById('expOther').value)||0;
+  return parking+insurance+tax+shaken+cleaning+other;
+}
+
+// ★ 経費表示更新
+function updateExpenses(){
+  var total=getAnnualExpense();
+  document.getElementById('expTotalVal').textContent=fmt(total);
+  document.getElementById('expMonthlyLabel').textContent='月額: '+fmt(total/12);
+  document.getElementById('expDailyLabel').textContent='1日あたり: '+fmt(total/365);
+  if(cars.length) render();
+}
+
+// ★ クイック期間セット
+function setRange(months){
+  var now=new Date();
+  var s,e;
+  if(months===0){
+    s=new Date(now.getFullYear(),now.getMonth(),1);
+    e=new Date(now.getFullYear(),now.getMonth()+1,0);
+  } else if(months===1){
+    s=new Date(now.getFullYear(),now.getMonth()-1,1);
+    e=new Date(now.getFullYear(),now.getMonth(),0);
+  } else if(months===-1){
+    var fy=now.getMonth()>=3?now.getFullYear():now.getFullYear()-1;
+    s=new Date(fy,3,1);
+    e=new Date(fy+1,2,31);
+  } else {
+    s=new Date(now.getFullYear(),now.getMonth()-months,1);
+    e=now;
+  }
+  var f=function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  document.getElementById('dateStart').value=f(s);
+  document.getElementById('dateEnd').value=f(e);
+  loadActual();
+}
+
+// ★ 実績集計
+async function loadActual(){
+  var ds=document.getElementById('dateStart').value;
+  var de=document.getElementById('dateEnd').value;
+  if(!ds||!de){alert('開始日・終了日を指定してください');return;}
+  var summaryEl=document.getElementById('actualSummary');
+  var tableEl=document.getElementById('actualTableWrap');
+  summaryEl.style.display='block';
+  tableEl.style.display='block';
+  document.getElementById('actualGrid').innerHTML='<div class="loading">集計中...</div>';
+  document.getElementById('actualBody').innerHTML='<tr><td colspan="10" class="no-data">集計中...</td></tr>';
+  try{
+    var url=SB+'/rest/v1/receptions?rental_needed=eq.true'
+      +'&reception_datetime=gte.'+ds+'T00:00:00'
+      +'&reception_datetime=lte.'+de+'T23:59:59'
+      +'&order=reception_datetime.asc&limit=500';
+    var res=await fetch(url,{headers:HDR});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    var recs=await res.json();
+
+    // 期間日数
+    var periodDays=Math.max(1,Math.round((new Date(de)-new Date(ds))/86400000)+1);
+    var annualExp=getAnnualExpense();
+    var periodExp=Math.round(annualExp*periodDays/365);
+
+    // 車両別マップ初期化（全車両）
+    var carMap={};
+    cars.forEach(function(c){
+      var name=c['車種']||'';
+      carMap[name]={
+        name:name, plate:c['登録番号']||'',
+        fare:c['金額']||0, cost:calcDailyCost(c),
+        count:0, days:0, sales:0
+      };
+    });
+
+    recs.forEach(function(r){
+      if(r.type==='レンタカー返却') return;
+      var carName=r.rental_type||r.car_model||'';
+      if(!carName) return;
+      if(!carMap[carName]) carMap[carName]={name:carName,plate:'',fare:0,cost:0,count:0,days:0,sales:0};
+      carMap[carName].count++;
+      var cl={};
+      try{cl=JSON.parse(r.checklist||'{}');}catch(e){}
+      carMap[carName].days+=parseInt(cl.days)||1;
+      carMap[carName].sales+=parseInt(cl.billing)||0;
+    });
+
+    var periodLabel='（'+ds+' 〜 '+de+'）';
+    document.getElementById('actualPeriodLabel').textContent=periodLabel;
+
+    var keys=Object.keys(carMap);
+    var totalCount=0,totalDays=0,totalSales=0,totalCost=0,totalProfit=0,totalLoss=0;
+    var tbody='';
+
+    // 実績あり車両を先に、なし車両を後に表示
+    keys.sort(function(a,b){return carMap[b].count-carMap[a].count;});
+
+    keys.forEach(function(k){
+      var v=carMap[k];
+      var periodCost=Math.round(v.cost*v.days);
+      var expShare=cars.length>0?Math.round(periodExp/cars.length):0;
+      var profit=v.sales-periodCost-expShare;
+      var pr=v.sales>0?Math.round(profit/v.sales*100):0;
+      // 稼働率
+      var occupancy=Math.round(v.days/periodDays*100);
+      var emptyDays=periodDays-v.days;
+      var lostSales=Math.round(emptyDays*(v.fare||0));
+
+      if(v.count>0){
+        totalCount+=v.count;totalDays+=v.days;totalSales+=v.sales;
+        totalCost+=(periodCost+expShare);totalProfit+=profit;
+      }
+      totalLoss+=lostSales;
+
+      var pc=pr>=50?'g':pr>=30?'':'r';
+      var occColor=occupancy>=70?'var(--green)':occupancy>=40?'var(--amber)':'var(--accent)';
+      var rowStyle=v.count===0?'opacity:0.5;background:#fafaf8;':'';
+
+      tbody+='<tr style="'+rowStyle+'">';
+      tbody+='<td><div style="font-weight:600;">'+v.name+'</div><div style="font-size:11px;color:var(--text3);">'+v.plate+'</div></td>';
+      tbody+='<td class="num">'+(v.count>0?v.count+'件':'－')+'</td>';
+      tbody+='<td class="num">'+(v.days>0?v.days+'日':'0日')+'</td>';
+      tbody+='<td class="num"><span style="font-weight:700;color:'+occColor+';">'+occupancy+'%</span>'
+        +'<div style="background:#e8e8e8;border-radius:3px;height:4px;margin-top:3px;min-width:60px;">'
+        +'<div style="background:'+occColor+';height:4px;border-radius:3px;width:'+Math.min(occupancy,100)+'%;"></div></div></td>';
+      tbody+='<td class="num" style="color:var(--text3);">'+emptyDays+'日</td>';
+      tbody+='<td class="r" style="font-size:12px;">'+fmt(lostSales)+'</td>';
+      tbody+='<td class="num">'+(v.sales>0?fmt(v.sales):'－')+'</td>';
+      tbody+='<td class="r">'+(v.count>0?fmt(periodCost+expShare):'－')+'</td>';
+      tbody+='<td class="'+(v.count>0?pc:'')+'">'+( v.count>0?fmt(profit):'－')+'</td>';
+      tbody+='<td class="'+(v.count>0?pc:'')+'">'+( v.count>0?pr+'%':'－')+'</td>';
+      tbody+='</tr>';
+    });
+
+    if(!tbody) tbody='<tr><td colspan="10" class="no-data">この期間の貸出実績はありません</td></tr>';
+    document.getElementById('actualBody').innerHTML=tbody;
+
+    var totalPr=totalSales>0?Math.round(totalProfit/totalSales*100):0;
+    var totalOcc=Math.round(totalDays/(periodDays*Math.max(cars.length,1))*100);
+    document.getElementById('actualFoot').innerHTML=
+      '<tr style="font-weight:700;background:var(--blue-bg);">'
+      +'<td>合計</td>'
+      +'<td class="num">'+totalCount+'件</td>'
+      +'<td class="num">'+totalDays+'日</td>'
+      +'<td class="num" style="color:var(--blue);">'+totalOcc+'%</td>'
+      +'<td class="num" style="color:var(--text3);">'+(periodDays*cars.length-totalDays)+'日</td>'
+      +'<td class="r">'+fmt(totalLoss)+'</td>'
+      +'<td class="num">'+fmt(totalSales)+'</td>'
+      +'<td class="r">'+fmt(totalCost)+'</td>'
+      +'<td class="g">'+fmt(totalProfit)+'</td>'
+      +'<td class="g">'+totalPr+'%</td>'
+      +'</tr>';
+
+    // サマリーカード
+    var avgDays=totalCount>0?(totalDays/totalCount).toFixed(1):0;
+    var grid='';
+    grid+='<div class="actual-item"><div class="a-lbl">実売上合計</div><div class="a-val">'+fmtM(totalSales)+'</div><div class="a-sub">'+periodLabel+'</div></div>';
+    grid+='<div class="actual-item"><div class="a-lbl">経費込み純利益</div><div class="a-val '+(totalProfit>=0?'green':'red')+'">'+fmtM(totalProfit)+'</div><div class="a-sub">純利益率 '+totalPr+'%</div></div>';
+    grid+='<div class="actual-item"><div class="a-lbl">全台平均稼働率</div><div class="a-val" style="color:'+(totalOcc>=50?'var(--green)':'var(--accent)')+';">'+totalOcc+'%</div><div class="a-sub">延べ '+totalDays+'日 / '+periodDays*cars.length+'日</div></div>';
+    grid+='<div class="actual-item"><div class="a-lbl">総貸出件数</div><div class="a-val">'+totalCount+'件</div><div class="a-sub">平均 '+avgDays+'日/件</div></div>';
+    grid+='<div class="actual-item"><div class="a-lbl">機会損失合計</div><div class="a-val red">'+fmtM(totalLoss)+'</div><div class="a-sub">空き日数×日額の合計</div></div>';
+    grid+='<div class="actual-item"><div class="a-lbl">期間経費</div><div class="a-val red">'+fmtM(periodExp)+'</div><div class="a-sub">'+periodDays+'日分按分</div></div>';
+    document.getElementById('actualGrid').innerHTML=grid;
+  }catch(e){
+    document.getElementById('actualGrid').innerHTML='<div class="no-data" style="color:var(--accent);">エラー: '+e.message+'</div>';
+  }
+}
+
+function calcDailyCost(car){
+  var price=car['購入価格']||car['purchase_price']||0;
+  var year=car['購入年']||car['purchase_year']||new Date().getFullYear();
+  var annual=car['年間費用']||car['annual_cost']||0;
+  var depYears=car['減価償却年数']||car['depreciation_years']||4;
+  var age=new Date().getFullYear()-year;
+  var depDaily=age<depYears?(price/depYears/365):0;
+  var maintDaily=annual/365;
+  return Math.round(depDaily+maintDaily);
+}
+
+async function loadData(){
+  try{
+    var res=await fetch(SB+'/rest/v1/'+encodeURIComponent('レンタカーマスタ')+'?select=*&order=id.asc',{headers:HDR});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    cars=await res.json();
+    render();
+    setRange(0);
+  }catch(e){
+    document.getElementById('errArea').innerHTML='<div class="err">データ取得エラー: '+e.message+'</div>';
+    document.getElementById('carsArea').innerHTML='';
+  }
+}
+
+function getRate(){return parseInt(document.getElementById('simRate').value);}
+
+function render(){
+  var rate=getRate();
+  var days=Math.round(365*rate/100);
+  var annualExp=getAnnualExpense();
+  var expPerCar=cars.length>0?annualExp/cars.length:0;
+  var expDaily=annualExp/365;
+
+  document.getElementById('simDays').textContent=days+'日';
+  document.getElementById('annualRateLabel').textContent=rate;
+
+  var totalDailyFare=0,totalDailyCost=0,totalDailyProfit=0;
+  cars.forEach(function(c){
+    var fare=c['金額']||0;
+    var cost=calcDailyCost(c)+(expPerCar/365);
+    totalDailyFare+=fare;
+    totalDailyCost+=cost;
+    totalDailyProfit+=(fare-cost);
+  });
+  var annualSales=Math.round(totalDailyFare*days);
+  var annualProfit=Math.round(totalDailyProfit*days)-annualExp*(1-rate/100);
+  var profitRate=annualSales>0?Math.round((annualProfit)/annualSales*100):0;
+
+  // シミュレーター結果
+  var sr='';
+  sr+='<div class="sim-item"><div class="si-lbl">年間売上（試算）</div><div class="si-val blue">'+fmtM(annualSales)+'</div></div>';
+  sr+='<div class="sim-item"><div class="si-lbl">年間経費合計</div><div class="si-val red">'+fmtM(annualExp)+'</div></div>';
+  sr+='<div class="sim-item"><div class="si-lbl">年間純利益</div><div class="si-val">'+fmtM(annualProfit)+'</div></div>';
+  sr+='<div class="sim-item"><div class="si-lbl">純利益率</div><div class="si-val '+(profitRate>=30?'':'red')+'">'+profitRate+'%</div></div>';
+  sr+='<div class="sim-item"><div class="si-lbl">月平均純利益</div><div class="si-val">'+fmtM(annualProfit/12)+'</div></div>';
+  sr+='<div class="sim-item"><div class="si-lbl">1台あたり年間純利益</div><div class="si-val">'+fmtM(annualProfit/Math.max(cars.length,1))+'</div></div>';
+  document.getElementById('simResult').innerHTML=sr;
+
+  // 年間テーブル
+  var tbody='',totalS=0,totalC=0,totalP=0;
+  cars.forEach(function(c){
+    var fare=c['金額']||0;
+    var vehicleCost=calcDailyCost(c);
+    var expShare=expPerCar/365;
+    var totalCostDay=vehicleCost+expShare;
+    var profit=fare-totalCostDay;
+    var pr=fare>0?Math.round(profit/fare*100):0;
+    var annS=Math.round(fare*days);
+    var annP=Math.round(profit*days);
+    var annC=Math.round(totalCostDay*days);
+    totalS+=annS;totalC+=annC;totalP+=annP;
+    var pc=pr>=50?'g':pr>=30?'':'r';
+    tbody+='<tr>';
+    tbody+='<td>'+(c['車種']||'-')+'</td>';
+    tbody+='<td class="num">'+fmt(fare)+'</td>';
+    tbody+='<td class="r">'+fmt(vehicleCost)+'</td>';
+    tbody+='<td class="r">'+fmt(Math.round(expShare))+'</td>';
+    tbody+='<td class="'+pc+'">'+fmt(Math.round(profit))+'</td>';
+    tbody+='<td class="num">'+fmtM(annS)+'</td>';
+    tbody+='<td class="'+pc+'">'+fmtM(annP)+'</td>';
+    tbody+='</tr>';
+  });
+  document.getElementById('annualBody').innerHTML=tbody;
+  var totalPr=totalS>0?Math.round(totalP/totalS*100):0;
+  document.getElementById('annualFoot').innerHTML=
+    '<tr style="font-weight:600;background:var(--bg)">'
+    +'<td>合計</td><td class="num">'+fmt(totalS/Math.max(days,1))+'</td>'
+    +'<td class="r">-</td><td class="r">-</td>'
+    +'<td class="g">'+fmt(totalP/Math.max(days,1))+'</td>'
+    +'<td class="num">'+fmtM(totalS)+'</td><td class="g">'+fmtM(totalP)+'</td></tr>';
+  document.getElementById('annualCard').style.display='block';
+
+  // 車両カード
+  var ch='';
+  cars.forEach(function(c){
+    var fare=c['金額']||0;
+    var cost=calcDailyCost(c);
+    var expShare=Math.round(expPerCar/365);
+    var profit=fare-cost-expShare;
+    var pr=fare>0?Math.round(profit/fare*100):0;
+    var barCostW=fare>0?Math.round((cost+expShare)/fare*100):0;
+    var status=c['現在の状況']||'';
+    var isOut=status.indexOf('貸出')>=0;
+    var statusHtml=isOut?'<span class="status-badge s-out">貸出中</span>':'<span class="status-badge s-ok">空き</span>';
+    var defDays=days;
+    ch+='<div class="car-card" id="card-'+c['id']+'">';
+    ch+='<div class="car-hdr"><div><div class="car-name">'+(c['車種']||'-')+'</div><div class="car-plate">'+(c['登録番号']||'-')+'</div></div>'+statusHtml+'</div>';
+    ch+='<div class="fare-section">';
+    ch+='<div class="fare-row"><span class="fare-lbl">日額料金</span><span class="fare-val">'+fmt(fare)+'</span></div>';
+    ch+='<div class="fare-row"><span class="fare-lbl">1日車両原価</span><span class="fare-val" style="color:var(--accent)">'+fmt(cost)+'</span></div>';
+    ch+='<div class="fare-row"><span class="fare-lbl">1日経費按分</span><span class="fare-val" style="color:var(--purple)">'+fmt(expShare)+'</span></div>';
+    ch+='<div class="fare-row"><span class="fare-lbl">1日純利益</span><span class="fare-val" style="color:var(--green)">'+fmt(profit)+' ('+pr+'%)</span></div>';
+    ch+='<div class="bar-wrap">';
+    ch+='<div class="bar-cost" style="width:'+Math.min(barCostW,100)+'%"></div>';
+    ch+='<div class="bar-profit" style="left:'+Math.min(barCostW,100)+'%;width:'+(100-Math.min(barCostW,100))+'%"></div>';
+    ch+='</div></div>';
+    ch+='<div class="days-row">';
+    ch+='<label>稼働日数</label>';
+    ch+='<input type="number" min="0" max="365" value="'+defDays+'" id="days-'+c['id']+'" onchange="updateCard('+c['id']+','+fare+','+cost+','+expShare+')">';
+    ch+='<label>日</label>';
+    ch+='<span class="period-profit" id="pp-'+c['id']+'">'+fmt(profit*defDays)+'</span>';
+    ch+='</div>';
+    ch+='</div>';
+  });
+  document.getElementById('carsArea').innerHTML=ch;
+}
+
+function updateCard(id,fare,cost,expShare){
+  var d=parseInt(document.getElementById('days-'+id).value)||0;
+  document.getElementById('pp-'+id).textContent=fmt((fare-cost-expShare)*d);
+}
+
+document.getElementById('simRate').addEventListener('input',function(){
+  document.getElementById('simRateVal').textContent=this.value+'%';
+  if(cars.length) render();
+});
+
+// ===== ⑤ 陸運局報告用年次集計 =====
+(function initYearSelect(){
+  var sel=document.getElementById('reportYear');
+  if(!sel)return;
+  var now=new Date().getFullYear();
+  for(var y=now;y>=now-5;y--){
+    var opt=document.createElement('option');
+    opt.value=y; opt.textContent=y+'年';
+    sel.appendChild(opt);
+  }
+})();
+
+async function loadAnnualReport(){
+  var year=document.getElementById('reportYear').value;
+  var ds=year+'-01-01';
+  var de=year+'-12-31';
+  document.getElementById('annualReportArea').style.display='block';
+  document.getElementById('annualReportContent').innerHTML='<div style="text-align:center;padding:20px;color:#888;">集計中...</div>';
+  try{
+    // 返却レコードから実績を取得
+    var url=SB+'/rest/v1/receptions?type=eq.'+encodeURIComponent('レンタカー返却')
+      +'&reception_datetime=gte.'+ds+'T00:00:00'
+      +'&reception_datetime=lte.'+de+'T23:59:59'
+      +'&order=reception_datetime.asc&limit=1000';
+    var res=await fetch(url,{headers:HDR});
+    var recs=await res.json();
+
+    // 軽・普通で分類
+    var summary={
+      '軽自動車':{count:0,days:0,km:0,fee:0,cars:{}},
+      '普通車':{count:0,days:0,km:0,fee:0,cars:{}}
+    };
+
+    recs.forEach(function(r){
+      var ct=r.car_type||'軽自動車';
+      if(!summary[ct])summary[ct]={count:0,days:0,km:0,fee:0,cars:{}};
+      summary[ct].count++;
+      summary[ct].days+=parseInt(r.actual_days)||0;
+      summary[ct].km+=parseInt(r.actual_km)||0;
+      summary[ct].fee+=parseInt(r.actual_fee)||r.rental_fee||0;
+      var cn=r.rental_type||r.car_model||'不明';
+      if(!summary[ct].cars[cn])summary[ct].cars[cn]={count:0,days:0,km:0,fee:0};
+      summary[ct].cars[cn].count++;
+      summary[ct].cars[cn].days+=parseInt(r.actual_days)||0;
+      summary[ct].cars[cn].km+=parseInt(r.actual_km)||0;
+      summary[ct].cars[cn].fee+=parseInt(r.actual_fee)||r.rental_fee||0;
+    });
+
+    // HTML生成
+    var html='<div id="printableReport">';
+    html+='<div style="text-align:center;margin-bottom:20px;">';
+    html+='<div style="font-size:18px;font-weight:700;color:#1a3a6b;">レンタカー事業報告書</div>';
+    html+='<div style="font-size:14px;color:#666;margin-top:4px;">対象年度：'+year+'年（'+ds+' 〜 '+de+'）</div>';
+    html+='<div style="font-size:13px;color:#666;">フォーラムオート（デモ）　袋井市下山梨545</div>';
+    html+='</div>';
+
+    ['軽自動車','普通車'].forEach(function(ct){
+      var s=summary[ct];
+      var carCount=Object.keys(s.cars).length;
+      html+='<div style="margin-bottom:20px;">';
+      html+='<div style="background:#1a3a6b;color:white;padding:10px 16px;border-radius:8px 8px 0 0;font-size:14px;font-weight:700;">'+ct+'（'+carCount+'台）</div>';
+      html+='<table style="width:100%;border-collapse:collapse;border:1px solid #ddd;">';
+      html+='<tr style="background:#f5f7fa;">';
+      html+='<th style="padding:8px;border:1px solid #ddd;text-align:left;font-size:12px;">項目</th>';
+      html+='<th style="padding:8px;border:1px solid #ddd;text-align:right;font-size:12px;">数値</th></tr>';
+      html+='<tr><td style="padding:8px;border:1px solid #ddd;">台数</td><td style="padding:8px;border:1px solid #ddd;text-align:right;font-weight:700;">'+carCount+' 台</td></tr>';
+      html+='<tr><td style="padding:8px;border:1px solid #ddd;">貸出件数</td><td style="padding:8px;border:1px solid #ddd;text-align:right;font-weight:700;">'+s.count+' 件</td></tr>';
+      html+='<tr><td style="padding:8px;border:1px solid #ddd;">総稼働日数</td><td style="padding:8px;border:1px solid #ddd;text-align:right;font-weight:700;">'+s.days+' 日</td></tr>';
+      html+='<tr><td style="padding:8px;border:1px solid #ddd;">総走行距離</td><td style="padding:8px;border:1px solid #ddd;text-align:right;font-weight:700;">'+s.km.toLocaleString()+' km</td></tr>';
+      html+='<tr style="background:#fff8e1;"><td style="padding:8px;border:1px solid #ddd;font-weight:700;">総売上金額</td><td style="padding:8px;border:1px solid #ddd;text-align:right;font-weight:700;color:#e8392a;">¥'+s.fee.toLocaleString()+'</td></tr>';
+      html+='</table>';
+
+      // 車両別明細
+      if(Object.keys(s.cars).length>0){
+        html+='<div style="font-size:12px;font-weight:700;color:#666;margin-top:8px;margin-bottom:4px;">車両別明細</div>';
+        html+='<table style="width:100%;border-collapse:collapse;border:1px solid #ddd;">';
+        html+='<tr style="background:#f5f7fa;">';
+        html+='<th style="padding:6px 8px;border:1px solid #ddd;font-size:11px;">車種</th>';
+        html+='<th style="padding:6px 8px;border:1px solid #ddd;font-size:11px;text-align:right;">件数</th>';
+        html+='<th style="padding:6px 8px;border:1px solid #ddd;font-size:11px;text-align:right;">稼働日数</th>';
+        html+='<th style="padding:6px 8px;border:1px solid #ddd;font-size:11px;text-align:right;">走行km</th>';
+        html+='<th style="padding:6px 8px;border:1px solid #ddd;font-size:11px;text-align:right;">売上</th>';
+        html+='</tr>';
+        Object.keys(s.cars).forEach(function(cn){
+          var cv=s.cars[cn];
+          html+='<tr>';
+          html+='<td style="padding:6px 8px;border:1px solid #ddd;font-size:12px;">'+cn+'</td>';
+          html+='<td style="padding:6px 8px;border:1px solid #ddd;text-align:right;font-size:12px;">'+cv.count+'件</td>';
+          html+='<td style="padding:6px 8px;border:1px solid #ddd;text-align:right;font-size:12px;">'+cv.days+'日</td>';
+          html+='<td style="padding:6px 8px;border:1px solid #ddd;text-align:right;font-size:12px;">'+cv.km.toLocaleString()+'km</td>';
+          html+='<td style="padding:6px 8px;border:1px solid #ddd;text-align:right;font-size:12px;">¥'+cv.fee.toLocaleString()+'</td>';
+          html+='</tr>';
+        });
+        html+='</table>';
+      }
+      html+='</div>';
+    });
+
+    // 合計
+    var totalCount=summary['軽自動車'].count+summary['普通車'].count;
+    var totalDays=summary['軽自動車'].days+summary['普通車'].days;
+    var totalKm=summary['軽自動車'].km+summary['普通車'].km;
+    var totalFee=summary['軽自動車'].fee+summary['普通車'].fee;
+    html+='<div style="background:#1a3a6b;color:white;border-radius:8px;padding:14px 16px;margin-top:8px;">';
+    html+='<div style="font-size:14px;font-weight:700;margin-bottom:8px;">📊 合計</div>';
+    html+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;">';
+    html+='<div><div style="font-size:11px;opacity:0.8;">総件数</div><div style="font-size:20px;font-weight:700;">'+totalCount+'件</div></div>';
+    html+='<div><div style="font-size:11px;opacity:0.8;">総稼働日数</div><div style="font-size:20px;font-weight:700;">'+totalDays+'日</div></div>';
+    html+='<div><div style="font-size:11px;opacity:0.8;">総走行距離</div><div style="font-size:20px;font-weight:700;">'+totalKm.toLocaleString()+'km</div></div>';
+    html+='<div><div style="font-size:11px;opacity:0.8;">総売上</div><div style="font-size:20px;font-weight:700;">¥'+totalFee.toLocaleString()+'</div></div>';
+    html+='</div></div>';
+    html+='</div>';
+
+    document.getElementById('annualReportContent').innerHTML=html;
+  }catch(e){
+    document.getElementById('annualReportContent').innerHTML='<div style="color:red;padding:20px;">エラー: '+e.message+'</div>';
+  }
+}
+
+function printAnnualReport(){
+  var el=document.getElementById('printableReport');
+  if(!el){alert('先に集計してください');return;}
+  var w=window.open('','_blank');
+  w.document.write('<html><head><title>陸運局報告書</title><style>body{font-family:sans-serif;padding:20px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #ddd;padding:6px 8px;}</style></head><body>'+el.innerHTML+'</body></html>');
+  w.document.close();
+  w.print();
+}
+
+window.addEventListener('load',loadData);
+</script>
+</body>
+</html>

@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+  <link rel="apple-touch-icon" href="apple-touch-icon-dashboard.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>フォーラムオート（デモ） 業務ダッシュボード</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;900&family=Oswald:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #f0f2f6;
+  --bg2:     #ffffff;
+  --bg3:     #e8eaee;
+  --bg4:     #dde0e6;
+  --border:  rgba(0,0,0,0.07);
+  --border2: rgba(0,0,0,0.12);
+  --txt:     #111827;
+  --txt2:    #1f2937;
+  --txt3:    #4b5563;
+  --red:     #c8251b;
+  --red2:    rgba(200,37,27,0.10);
+  --red3:    rgba(200,37,27,0.06);
+  --green:   #157a47;
+  --green2:  rgba(21,122,71,0.10);
+  --orange:  #c05c08;
+  --orange2: rgba(192,92,8,0.10);
+  --blue:    #1a5fa8;
+  --blue2:   rgba(26,95,168,0.10);
+  --purple:  #6b3fc0;
+  --purple2: rgba(107,63,192,0.10);
+  --line:    #03a44e;
+  --line2:   rgba(3,164,78,0.10);
+  --font:    'Noto Sans JP', sans-serif;
+  --font2:   'Oswald', sans-serif;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { font-size:16px; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--txt);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+/* ★ ズームターゲット: ヘッダー外のコンテンツのみ拡大縮小 */
+#zoomTarget {
+  transform-origin: top center;
+  transition: transform 0.15s ease;
+  will-change: transform;
+}
+.header {
+  background: var(--bg2);
+  border-bottom: 2px solid var(--border2);
+  padding: 0 24px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 1000;  /* ★ ズームされたmainより前面に */
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  /* ★ transformの影響を受けないようisolateを指定 */
+  isolation: isolate;
+}
+.header-left { display:flex; align-items:center; gap:14px; }
+.logo-mark {
+  width:38px; height:38px;
+  background:var(--red);
+  clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font2); font-size:15px; color:#fff; font-weight:600;
+  flex-shrink:0;
+}
+.logo-text { font-size:16px; font-weight:900; color:var(--txt); }
+.logo-sub  { font-size:11px; color:var(--txt3); margin-top:1px; letter-spacing:1px; font-weight:500; }
+.clock { font-family:var(--font2); font-size:26px; font-weight:600; color:var(--txt); letter-spacing:2px; }
+.date-str { font-size:12px; color:var(--txt3); text-align:right; margin-top:1px; font-weight:600; }
+.main { padding:20px 24px; max-width:1200px; margin:0 auto; }
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--bg2);
+  border: 1.5px solid var(--border2);
+  border-radius: 12px;
+  padding: 18px 20px;
+  display: flex; align-items: center; gap:16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+}
+.stat-icon {
+  width:46px; height:46px; border-radius:12px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:22px; flex-shrink:0;
+}
+.si-red    { background:var(--red2); }
+.si-orange { background:var(--orange2); }
+.si-green  { background:var(--green2); }
+.si-blue   { background:var(--blue2); }
+.stat-label { font-size:12px; font-weight:700; color:var(--txt3); letter-spacing:.5px; }
+.stat-num   { font-family:var(--font2); font-size:30px; font-weight:600; color:var(--txt); line-height:1; margin-top:4px; }
+.stat-unit  { font-size:14px; color:var(--txt3); margin-left:3px; font-weight:600; }
+.sec-label {
+  font-size:12px; font-weight:800; letter-spacing:2.5px;
+  color:var(--txt3); text-transform:uppercase;
+  margin-bottom:12px;
+  display:flex; align-items:center; gap:8px;
+}
+.sec-label::after { content:''; flex:1; height:1.5px; background:var(--border2); }
+.main-grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.main-card {
+  background: var(--bg2);
+  border: 1.5px solid var(--border2);
+  border-radius: 14px;
+  padding: 24px 24px 22px;
+  cursor: pointer;
+  text-decoration: none;
+  display: flex; align-items: center; gap:20px;
+  transition: transform .2s, box-shadow .2s;
+  position: relative; overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+}
+.main-card::before {
+  content:''; position:absolute;
+  top:0; left:0; right:0; height:4px;
+  border-radius:14px 14px 0 0; opacity:0;
+  transition:opacity .2s;
+}
+.main-card:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(0,0,0,0.12); }
+.main-card:hover::before { opacity:1; }
+.mc-red::before    { background:var(--red); }
+.mc-green::before  { background:var(--green); }
+.mc-blue::before   { background:var(--blue); }
+.mc-orange::before { background:var(--orange); }
+.mc-purple::before { background:var(--purple); }
+.mc-teal::before   { background:#00796b; }
+.mc-navy::before   { background:#1a2744; }
+.main-card-icon { font-size:36px; flex-shrink:0; }
+.main-card-text {}
+.main-card-name { font-size:19px; font-weight:900; color:var(--txt); margin-bottom:6px; }
+.main-card-desc { font-size:13px; color:var(--txt3); line-height:1.7; font-weight:600; }
+.sub-grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.sub-card {
+  background: var(--bg2);
+  border: 1.5px solid var(--border2);
+  border-radius: 12px;
+  padding: 18px 18px 16px;
+  cursor: pointer;
+  text-decoration: none;
+  display: block;
+  transition: transform .2s, box-shadow .2s;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.sub-card:hover { transform:translateY(-2px); box-shadow:0 6px 14px rgba(0,0,0,0.1); }
+.sub-card-icon { font-size:26px; margin-bottom:10px; display:block; }
+.sub-card-name { font-size:15px; font-weight:800; color:var(--txt); margin-bottom:3px; }
+.sub-card-desc { font-size:12px; color:var(--txt3); line-height:1.6; font-weight:600; }
+.send-panel {
+  background: var(--bg2);
+  border: 1.5px solid var(--border2);
+  border-radius: 14px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+.send-panel-header {
+  padding: 15px 22px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items:center; justify-content:space-between;
+  cursor: pointer;
+}
+.send-panel-title { font-size:14px; font-weight:700; display:flex; align-items:center; gap:10px; }
+.send-toggle-btn {
+  font-size:12px; color:var(--txt3);
+  background:var(--bg3); border:1px solid var(--border2);
+  border-radius:6px; padding:4px 12px; cursor:pointer; font-family:var(--font);
+}
+.send-body { padding:20px 22px; display:none; }
+.send-body.open { display:block; }
+.send-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+.sf-g { display:flex; flex-direction:column; gap:6px; }
+.sf-label { font-size:12px; font-weight:600; color:var(--txt3); }
+.sf-input {
+  background:var(--bg3); border:2px solid var(--border2);
+  border-radius:8px; padding:11px 14px;
+  font-size:15px; font-weight:600; font-family:var(--font); color:var(--txt);
+  outline:none; transition:border .2s;
+}
+.sf-input:focus { border-color:var(--red); }
+.sf-input::placeholder { color:#aaa; }
+.msg-tabs { display:flex; gap:6px; margin-bottom:12px; }
+.msg-tab {
+  padding:7px 16px; border-radius:7px; cursor:pointer;
+  border:1.5px solid var(--border2); background:transparent; color:var(--txt3);
+  font-size:13px; font-weight:600; font-family:var(--font); transition:all .2s;
+}
+.msg-tab.active { border-color:var(--red); background:var(--red3); color:var(--txt); }
+.msg-preview {
+  background:var(--bg3); border:1.5px solid var(--border2);
+  border-radius:10px; padding:16px 18px;
+  font-size:13px; font-weight:600; color:var(--txt2);
+  line-height:1.9; white-space:pre-wrap; word-break:break-all;
+  margin-bottom:14px; max-height:180px; overflow-y:auto;
+}
+.url-hl { color:var(--blue); font-weight:700; }
+.send-btns { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+.sbtn {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  border:none; border-radius:9px; padding:12px;
+  font-size:14px; font-weight:700; font-family:var(--font);
+  cursor:pointer; transition:transform .15s, opacity .15s; color:#fff;
+}
+.sbtn:hover { transform:translateY(-1px); opacity:.9; }
+.sbtn-line  { background:var(--line); }
+.sbtn-mail  { background:var(--blue); }
+.sbtn-copy  { background:var(--bg3); border:1.5px solid var(--border2); color:var(--txt2); }
+.cases-wrap {
+  background:var(--bg2); border:1.5px solid var(--border2);
+  border-radius:14px; overflow:hidden; margin-bottom:20px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.07);
+}
+.cases-head {
+  padding:16px 22px; border-bottom:1.5px solid var(--border2);
+  display:flex; align-items:center; justify-content:space-between;
+  background:var(--bg3);
+}
+.cases-head-title { font-size:15px; font-weight:800; color:var(--txt); }
+.refresh-btn {
+  font-size:12px; color:var(--txt3); font-weight:600;
+  background:var(--bg2); border:1.5px solid var(--border2);
+  border-radius:6px; padding:5px 14px; cursor:pointer; font-family:var(--font);
+  transition:all .2s;
+}
+.refresh-btn:hover { color:var(--txt); border-color:var(--txt3); }
+table { width:100%; border-collapse:collapse; }
+thead tr { background:var(--bg3); }
+th { padding:12px 16px; text-align:left; font-size:12px; font-weight:800; color:var(--txt3); letter-spacing:.5px; text-transform:uppercase; border-bottom:1.5px solid var(--border2); }
+td { padding:13px 16px; font-size:14px; font-weight:600; color:var(--txt2); border-bottom:1px solid var(--border); }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:var(--bg3); }
+.badge {
+  display:inline-flex; align-items:center;
+  font-size:12px; font-weight:800;
+  padding:4px 12px; border-radius:20px; border:1.5px solid; white-space:nowrap;
+}
+.b-blue   { background:var(--blue2); color:var(--blue); border-color:rgba(26,95,168,0.3); }
+.b-orange { background:var(--orange2); color:var(--orange); border-color:rgba(192,92,8,0.3); }
+.b-red    { background:var(--red2); color:var(--red); border-color:rgba(200,37,27,0.3); }
+.b-purple { background:var(--purple2); color:var(--purple); border-color:rgba(107,63,192,0.3); }
+.b-green  { background:var(--green2); color:var(--green); border-color:rgba(21,122,71,0.3); }
+.b-gray   { background:var(--bg3); color:var(--txt3); border-color:var(--border2); }
+.act-btn {
+  font-size:12px; font-weight:700; padding:5px 12px; border-radius:6px;
+  cursor:pointer; border:1.5px solid var(--border2);
+  background:var(--bg3); color:var(--txt3); font-family:var(--font);
+  text-decoration:none; display:inline-block; margin-right:4px; transition:all .15s;
+}
+.act-btn:hover { color:var(--txt); border-color:var(--txt3); }
+.act-btn.line-btn { background:var(--line2); border-color:rgba(3,164,78,0.3); color:var(--line); }
+.act-btn.line-btn:hover { background:rgba(3,164,78,0.2); }
+.footer {
+  padding: 16px 24px;
+  display: flex; align-items:center; justify-content:space-between;
+  border-top: 1.5px solid var(--border2);
+  flex-wrap: wrap; gap: 12px;
+  background: var(--bg2);
+}
+.footer-status { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--txt3); font-weight:600; }
+.dot { width:9px; height:9px; border-radius:50%; background:var(--green); animation:pulse2 2s infinite; }
+@keyframes pulse2 { 0%,100%{opacity:1} 50%{opacity:.4} }
+.footer-copy { font-size:12px; color:var(--txt3); font-weight:500; }
+.toast {
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+  background:var(--txt); color:#fff; padding:13px 26px; border-radius:8px;
+  font-size:14px; font-weight:700; opacity:0; transition:opacity .3s;
+  pointer-events:none; z-index:999; white-space:nowrap;
+  box-shadow:0 4px 16px rgba(0,0,0,0.2);
+}
+.toast.show { opacity:1; }
+/* ★ iPad対応: 案件テーブル→カード表示（操作ボタンが画面外に隠れる問題の対策）
+   iPad Pro 11(横1194px)・iPad Pro 12.9(横1366pxは対象外・縦1024pxは対象)を
+   カバーしつつ、一般的なノートPC(横1366px以上)は表のまま表示するため1280pxに設定 */
+@media(max-width:1280px) {
+  .cases-wrap table thead { display:none; }
+  .cases-wrap table, .cases-wrap tbody, .cases-wrap tr { display:block; width:100%; }
+  #cases-tbody tr {
+    width:auto;
+    border:1.5px solid var(--border2);
+    border-radius:12px;
+    margin:14px;
+    padding:2px 16px 16px;
+  }
+  #cases-tbody tr:hover td { background:transparent; }
+  #cases-tbody td {
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:14px;
+    padding:11px 0;
+    border-bottom:1px solid var(--border);
+    white-space:normal !important;
+  }
+  #cases-tbody td:only-child {
+    display:block;
+    text-align:center;
+  }
+  #cases-tbody td:not(:only-child)::before {
+    font-size:12px; font-weight:800; color:var(--txt3);
+    letter-spacing:.5px; flex-shrink:0;
+  }
+  #cases-tbody td:nth-child(1):not(:only-child)::before { content:'見積No'; }
+  #cases-tbody td:nth-child(2)::before { content:'お客様'; }
+  #cases-tbody td:nth-child(3)::before { content:'車両'; }
+  #cases-tbody td:nth-child(4)::before { content:'ステータス'; }
+  #cases-tbody td:nth-child(5)::before { content:'受付日'; }
+  #cases-tbody td:nth-child(6)::before { content:'レンタカー'; }
+  /* ★ 操作列: 見出しを上に置き、ボタンは折り返して縦積み表示（納車確認・品質チェックを含む全ボタンが必ず見える） */
+  #cases-tbody td:nth-child(7) {
+    display:block;
+    border-bottom:none;
+    padding-top:14px;
+  }
+  #cases-tbody td:nth-child(7)::before {
+    content:'操作';
+    display:block;
+    margin-bottom:10px;
+  }
+  /* ★ タップしやすいサイズを確保（Apple推奨の44px以上） */
+  .act-btn {
+    font-size:14px;
+    padding:12px 16px;
+    min-height:44px;
+    line-height:1.2;
+    margin:0 8px 8px 0;
+    border-radius:9px;
+  }
+}
+@media(max-width:900px) {
+  .stats-bar { grid-template-columns:1fr 1fr; }
+  .main-grid  { grid-template-columns:1fr 1fr; }
+  .sub-grid   { grid-template-columns:1fr 1fr; }
+  .send-form-grid { grid-template-columns:1fr; }
+  .send-btns { grid-template-columns:1fr; }
+}
+@media(max-width:600px) {
+  .main { padding:12px; }
+  .header { padding:0 12px; }
+  .sub-grid { grid-template-columns:1fr 1fr; }
+  .stat-num { font-size:22px; }
+  table { font-size:12px; }
+  th,td { padding:8px 10px; }
+}
+
+/* ★ 完成案件点滅 */
+@keyframes blinkRow {
+  0%,100%{ background:#fff8e1; }
+  50%{ background:#ffe082; }
+}
+.blink-complete { animation: blinkRow 1.2s ease-in-out infinite; }
+.badge-complete-alert { background:#e65100; color:#fff; animation: blinkRow 1.2s ease-in-out infinite; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <!-- 左: ロゴ -->
+  <div class="header-left">
+    <div class="logo-mark">FA</div>
+    <div>
+      <div class="logo-text">フォーラムオート（デモ）</div>
+      <div class="logo-sub">〒437-0123 袋井市下山梨545　TEL 0538-49-0632</div>
+    </div>
+  </div>
+  <!-- 中央: ズームコントロール -->
+  <div style="display:flex;align-items:center;gap:8px;background:var(--bg3);border:1.5px solid var(--border2);border-radius:10px;padding:6px 14px;">
+    <span style="font-size:12px;font-weight:700;color:var(--txt3);">表示サイズ</span>
+    <button onclick="changeZoom(-0.1)" title="縮小（-キー）" style="width:30px;height:30px;border:1.5px solid var(--border2);border-radius:7px;background:var(--bg2);color:var(--txt);font-size:18px;font-weight:bold;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;">－</button>
+    <span id="zoomLabel" style="font-size:14px;font-weight:900;color:var(--txt);min-width:44px;text-align:center;letter-spacing:1px;">100%</span>
+    <button onclick="changeZoom(0.1)" title="拡大（+キー）" style="width:30px;height:30px;border:1.5px solid var(--border2);border-radius:7px;background:var(--bg2);color:var(--txt);font-size:18px;font-weight:bold;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;">＋</button>
+    <button onclick="resetZoom()" title="リセット（0キー）" style="padding:0 10px;height:30px;border:1.5px solid var(--border2);border-radius:7px;background:var(--bg2);color:var(--txt3);font-size:12px;font-weight:700;cursor:pointer;">リセット</button>
+  </div>
+  <!-- 右: 時計 -->
+  <div style="text-align:right;">
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="date-str" id="datestr">----年-月-日（-）</div>
+  </div>
+</header>
+
+<main class="main" id="zoomTarget">
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-icon si-red">🔧</div>
+      <div><div class="stat-label">進行中</div><div class="stat-num" id="stat-wip">—<span class="stat-unit">件</span></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon si-orange">🚗</div>
+      <div><div class="stat-label">代車貸出</div><div class="stat-num" id="stat-rental">—<span class="stat-unit">台</span></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon si-green">✅</div>
+      <div><div class="stat-label">完成車両</div><div class="stat-num" id="stat-done">—<span class="stat-unit">台</span></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon si-blue">📋</div>
+      <div><div class="stat-label">本日受付</div><div class="stat-num" id="stat-today">—<span class="stat-unit">台</span></div></div>
+    </div>
+  </div>
+
+  <div class="sec-label">メイン業務</div>
+
+  <!-- ★ 未処理受付アラート -->
+  <div id="unprocessedAlert" style="display:none;background:#fff3e0;border:2px solid #e65100;border-radius:12px;padding:14px 18px;margin-bottom:16px;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+      <span style="font-size:22px;">⚠️</span>
+      <div>
+        <div style="font-size:14px;font-weight:700;color:#e65100;">未処理の受付があります</div>
+        <div style="font-size:12px;color:#795548;">受付後に見積・案件登録がされていない案件です</div>
+      </div>
+      <button onclick="document.getElementById('unprocessedAlert').style.display='none'" style="margin-left:auto;background:none;border:none;font-size:18px;cursor:pointer;color:#999;">✕</button>
+    </div>
+    <div id="unprocessedList" style="display:flex;flex-direction:column;gap:6px;"></div>
+    <a href="forum_auto_reception.html#tab-cases" style="display:inline-block;margin-top:10px;padding:6px 16px;background:#e65100;color:white;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;">📋 案件一覧を確認する →</a>
+  </div>
+
+  <!-- ★ 3×2 グリッド（6ボタン2段） -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;">
+    <a href="forum_auto_reception.html" class="main-card mc-red">
+      <div class="main-card-icon">📋</div>
+      <div class="main-card-text">
+        <div class="main-card-name">新規受付</div>
+        <div class="main-card-desc">入庫・レッカー<br>レンタカー・問診</div>
+      </div>
+    </a>
+    <a href="index.html" class="main-card mc-green">
+      <div class="main-card-icon">💰</div>
+      <div class="main-card-text">
+        <div class="main-card-name">見積・請求</div>
+        <div class="main-card-desc">見積作成・AI解析<br>保険対応・印刷</div>
+      </div>
+    </a>
+    <a href="dashboard.html" class="main-card mc-purple">
+      <div class="main-card-icon">📊</div>
+      <div class="main-card-text">
+        <div class="main-card-name">作業ダッシュボード</div>
+        <div class="main-card-desc">進捗管理・カンバン<br>レンタカー・地図</div>
+      </div>
+    </a>
+    <a href="dashboard_tv.html" class="main-card mc-blue">
+      <div class="main-card-icon">📺</div>
+      <div class="main-card-text">
+        <div class="main-card-name">TV表示</div>
+        <div class="main-card-desc">大画面・全工程<br>30秒自動更新</div>
+      </div>
+    </a>
+    <div class="main-card mc-orange" onclick="toggleSendPanel()" style="cursor:pointer;">
+      <div class="main-card-icon">📤</div>
+      <div class="main-card-text">
+        <div class="main-card-name">進捗URL送信</div>
+        <div class="main-card-desc">LINE・メールで<br>お客様に進捗を通知</div>
+      </div>
+    </div>
+    <div class="main-card mc-red" onclick="scrollToCases()" style="cursor:pointer;position:relative;">
+      <div class="main-card-icon">🔧</div>
+      <div class="main-card-text">
+        <div class="main-card-name">進行中の案件</div>
+        <div class="main-card-desc">案件一覧・ステータス<br>送信・取消操作</div>
+      </div>
+      <div id="caseBadge" style="position:absolute;top:12px;right:12px;background:var(--red);color:white;font-size:12px;font-weight:800;border-radius:20px;padding:3px 10px;display:none;">0件</div>
+    </div>
+    <a href="forum_auto_staff.html" class="main-card mc-teal">
+      <div class="main-card-icon">👥</div>
+      <div class="main-card-text">
+        <div class="main-card-name">社員管理</div>
+        <div class="main-card-desc">社員情報・資格・免許<br>Googleカレンダー連携</div>
+      </div>
+    </a>
+  </div>
+
+  <div class="send-panel" id="send-panel" style="display:none;">
+    <div class="send-panel-header" onclick="toggleSendPanel()">
+      <div class="send-panel-title">📤 進捗URL送信パネル</div>
+      <button class="send-toggle-btn">▲ 閉じる</button>
+    </div>
+    <div class="send-body open">
+      <div class="send-form-grid">
+        <div class="sf-g"><label class="sf-label">見積番号</label><input type="text" class="sf-input" id="sf-no" placeholder="FA-2026-0007" oninput="updateMsg()"></div>
+        <div class="sf-g"><label class="sf-label">お客様名</label><input type="text" class="sf-input" id="sf-customer" placeholder="中川 史也" oninput="updateMsg()"></div>
+        <div class="sf-g"><label class="sf-label">車両名</label><input type="text" class="sf-input" id="sf-car" placeholder="プロボックス" oninput="updateMsg()"></div>
+        <div class="sf-g"><label class="sf-label">ナンバー下4桁</label><input type="text" class="sf-input" id="sf-plate" placeholder="4776" maxlength="4" oninput="updateMsg()"></div>
+        <div class="sf-g"><label class="sf-label">メールアドレス</label><input type="email" class="sf-input" id="sf-email" placeholder="example@email.com" oninput="updateMsg()"></div>
+      </div>
+      <div class="msg-tabs">
+        <button class="msg-tab active" onclick="switchTab('line',this)">📱 LINE</button>
+        <button class="msg-tab" onclick="switchTab('mail',this)">📧 メール</button>
+      </div>
+      <div class="msg-preview" id="msg-preview">見積番号を入力してください</div>
+      <div class="send-btns">
+        <button class="sbtn sbtn-line" onclick="doLine()">📱 LINEで送る</button>
+        <button class="sbtn sbtn-mail" onclick="doMail()">📧 メールを開く</button>
+        <button class="sbtn sbtn-copy" onclick="doCopy()">📋 コピー</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-label">サブ機能</div>
+  <div class="sub-grid">
+    <a href="delivery_invoice.html" class="sub-card"><span class="sub-card-icon">🧾</span><div class="sub-card-name">納品請求書</div><div class="sub-card-desc">外注先への請求</div></a>
+    <a href="photo_upload.html" class="sub-card"><span class="sub-card-icon">📸</span><div class="sub-card-name">写真転送</div><div class="sub-card-desc">QRコード</div></a>
+    <a href="kosu_master.html" class="sub-card"><span class="sub-card-icon">⏱️</span><div class="sub-card-name">標準工数</div><div class="sub-card-desc">マスタ管理</div></a>
+    <a href="check_recipe_master.html" class="sub-card"><span class="sub-card-icon">🔧</span><div class="sub-card-name">点検レシピ</div><div class="sub-card-desc">ダブルチェック項目</div></a>
+    <a href="work_check.html" class="sub-card"><span class="sub-card-icon">🔧</span><div class="sub-card-name">点検チェック</div><div class="sub-card-desc">車検・点検の実施</div></a>
+    <a href="estimate_search.html" class="sub-card"><span class="sub-card-icon">🔍</span><div class="sub-card-name">過去見積検索</div><div class="sub-card-desc">類似案件を参照</div></a>
+    <a href="sales_dashboard.html" class="sub-card"><span class="sub-card-icon">📈</span><div class="sub-card-name">売上分析</div><div class="sub-card-desc">保険・自費別</div></a>
+    <a href="sales_analysis.html" class="sub-card"><span class="sub-card-icon">📊</span><div class="sub-card-name">新売上分析</div><div class="sub-card-desc">工程別・工数・値引き</div></a>
+    <a href="rental_cost.html" class="sub-card"><span class="sub-card-icon">🚙</span><div class="sub-card-name">レンタカー原価</div><div class="sub-card-desc">稼働率・粗利</div></a>
+    <a href="tv_guide.html" class="sub-card"><span class="sub-card-icon">📡</span><div class="sub-card-name">TV接続ガイド</div><div class="sub-card-desc">3パターン</div></a>
+    <a href="forum_auto_3dscan.html" class="sub-card"><span class="sub-card-icon">🔬</span><div class="sub-card-name">3D損傷スキャン</div><div class="sub-card-desc">損傷解析</div></a>
+    <a href="customer.html" class="sub-card"><span class="sub-card-icon">🔗</span><div class="sub-card-name">お客様HP</div><div class="sub-card-desc">スタッフへ共有</div></a>
+    <a href="forum_auto_agents.html" class="sub-card"><span class="sub-card-icon">🤖</span><div class="sub-card-name">AIコンシェルジュ</div><div class="sub-card-desc">麗子・愛華・真子</div></a>
+    <a href="monshin_demo.html" target="_blank" class="sub-card"><span class="sub-card-icon">📋</span><div class="sub-card-name">受付問診テスト</div><div class="sub-card-desc">テスト中・iPad問診</div></a>
+  </div>
+
+  <div class="sec-label">進行中の案件</div>
+  <div class="cases-wrap" id="casesSection">
+    <div class="cases-head">
+      <div class="cases-head-title">🔧 現在の修理案件</div>
+      <button class="refresh-btn" onclick="loadCases()">🔄 更新</button>
+    </div>
+    <p style="font-size:11px;color:var(--txt3);margin:4px 0 8px;line-height:1.5;">操作ボタン: 受付=受付情報を編集 / 送信=お客様へ送付 / 進捗=進捗確認ページを開く / 写真=車両写真 / 取消=案件中止</p>
+    <table>
+      <thead>
+        <tr>
+          <th>見積No</th><th>お客様</th><th>車両</th><th>ステータス</th><th>受付日</th><th>レンタカー</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="cases-tbody">
+        <tr><td colspan="7" style="text-align:center;color:var(--txt3);padding:24px;">読み込み中...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-status">
+    <div class="dot"></div>
+    <span>Supabase 接続中</span>
+    <span>最終更新: <span id="last-update">--:--:--</span></span>
+    <button class="refresh-btn" onclick="loadAll()">🔄 更新</button>
+  </div>
+  <div class="footer-copy">有限会社フォーラムオート（デモ） © 2025　登録番号 T6080402021762</div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+
+<!-- ★ 品質チェック・入金モーダル -->
+<div id="qualityOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(26,39,68,0.65);z-index:9000;align-items:center;justify-content:center;padding:12px;" onclick="if(event.target===this)closeQualityCheck()">
+<div style="background:#fff;border-radius:16px;width:min(560px,100%);max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.35);">
+  <!-- ヘッダー -->
+  <div style="padding:14px 18px;background:linear-gradient(135deg,#e65100,#ff8f00);border-radius:16px 16px 0 0;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:1;">
+    <div>
+      <div style="font-size:15px;font-weight:700;color:#fff;">✅ 納車前 品質チェック・入金確認</div>
+      <div id="qc_subtitle" style="font-size:12px;color:rgba(255,255,255,0.85);margin-top:2px;"></div>
+    </div>
+    <button onclick="closeQualityCheck()" style="border:none;background:rgba(255,255,255,0.2);color:#fff;border-radius:8px;padding:5px 10px;font-size:16px;cursor:pointer;">✕</button>
+  </div>
+  <!-- ボディ -->
+  <div style="padding:16px 18px;display:flex;flex-direction:column;gap:16px;">
+
+    <!-- 工程品質チェック -->
+    <div style="font-size:11px;font-weight:700;color:#6b7280;letter-spacing:1px;border-bottom:1px solid #e5e7eb;padding-bottom:5px;">🔧 工程品質チェック</div>
+    <div id="qc_process_checks" style="display:flex;flex-direction:column;gap:6px;"></div>
+
+    <!-- 写真確認 -->
+    <div style="font-size:11px;font-weight:700;color:#6b7280;letter-spacing:1px;border-bottom:1px solid #e5e7eb;padding-bottom:5px;">📷 写真確認</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;" id="qc_photo_checks"></div>
+
+    <!-- 入金確認 -->
+    <div style="font-size:11px;font-weight:700;color:#6b7280;letter-spacing:1px;border-bottom:1px solid #e5e7eb;padding-bottom:5px;">💰 入金確認</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div>
+        <label style="font-size:12px;color:#374151;display:block;margin-bottom:3px;">入金状況</label>
+        <select id="qc_payment_status" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;">
+          <option value="">未確認</option>
+          <option value="現金入金済">💴 現金入金済</option>
+          <option value="振込入金済">🏦 振込入金済</option>
+          <option value="保険会社支払待ち">📋 保険会社支払待ち</option>
+          <option value="後日入金">⏳ 後日入金</option>
+          <option value="入金不要">— 入金不要</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:12px;color:#374151;display:block;margin-bottom:3px;">入金確定額（円）</label>
+        <input id="qc_payment_amount" type="number" min="0" step="1000" placeholder="0" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;">
+      </div>
+    </div>
+    <div>
+      <label style="font-size:12px;color:#374151;display:block;margin-bottom:3px;">入金メモ・備考</label>
+      <textarea id="qc_payment_memo" rows="2" placeholder="例：保険会社から6/30振込予定" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;resize:vertical;"></textarea>
+    </div>
+
+    <!-- 担当者・確認日 -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div>
+        <label style="font-size:12px;color:#374151;display:block;margin-bottom:3px;">確認担当者</label>
+        <select id="qc_staff" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:#fff;">
+          <option value="">— 選択してください —</option>
+        </select>
+        <div style="font-size:11px;color:#9ca3af;margin-top:3px;">社員マスターから選択</div>
+      </div>
+      <div>
+        <label style="font-size:12px;color:#374151;display:block;margin-bottom:3px;">確認日</label>
+        <input id="qc_date" type="date" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;">
+      </div>
+    </div>
+
+    <!-- 総合メモ -->
+    <div>
+      <label style="font-size:12px;color:#374151;display:block;margin-bottom:3px;">総合コメント・クレーム予防メモ</label>
+      <textarea id="qc_memo" rows="2" placeholder="例：左ドア付近の古い傷は修理対象外と説明済み" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;resize:vertical;"></textarea>
+    </div>
+
+    <!-- 注意書き -->
+    <div style="background:#e8f5e9;border-left:3px solid #2e7d32;padding:10px 12px;border-radius:6px;font-size:12px;color:#1b5e20;line-height:1.6;">
+      ✅ 保存後はステータスが「<strong>納車準備完了</strong>」に変わり、点滅が止まります。<br>
+      記録はSupabaseに保存され、後から参照できます。
+    </div>
+  </div>
+  <!-- フッター -->
+  <div style="padding:12px 18px;border-top:1px solid #e5e7eb;display:flex;justify-content:flex-end;gap:10px;background:#fff8f0;border-radius:0 0 16px 16px;position:sticky;bottom:0;">
+    <button onclick="closeQualityCheck()" style="padding:10px 20px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-size:13px;cursor:pointer;font-weight:600;">キャンセル</button>
+    <button onclick="saveQualityCheck()" style="padding:10px 24px;border:none;border-radius:8px;background:#e65100;color:#fff;font-size:14px;font-weight:700;cursor:pointer;">💾 保存して納車準備完了へ</button>
+  </div>
+</div>
+</div>
+
+<!-- ★ 納車確認モーダル（iPad向け：お客様サイン付き） -->
+<div id="deliveryOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.75);z-index:9100;align-items:center;justify-content:center;padding:10px;" onclick="if(event.target===this)closeDeliveryConfirm()">
+<div style="background:#fff;border-radius:20px;width:min(680px,100%);max-height:96vh;overflow-y:auto;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,0.4);">
+  <!-- ヘッダー -->
+  <div style="padding:18px 22px;background:linear-gradient(135deg,#0d47a1,#1976d2);border-radius:20px 20px 0 0;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:1;">
+    <div>
+      <div style="font-size:20px;font-weight:900;color:#fff;">🚗 納車確認</div>
+      <div id="dc_subtitle" style="font-size:14px;color:rgba(255,255,255,0.9);margin-top:3px;font-weight:600;"></div>
+    </div>
+    <button onclick="closeDeliveryConfirm()" style="border:none;background:rgba(255,255,255,0.25);color:#fff;border-radius:10px;padding:8px 16px;font-size:22px;line-height:1;cursor:pointer;">✕</button>
+  </div>
+  <!-- ボディ -->
+  <div style="padding:22px;">
+    <div id="dc_formView" style="display:flex;flex-direction:column;gap:18px;">
+      <div style="background:#eef4ff;border-radius:12px;padding:16px 18px;font-size:16px;line-height:2;font-weight:700;color:#0d3b66;">
+        <div>お客様名：<span id="dc_customer" style="font-weight:900;"></span> 様</div>
+        <div>車両：<span id="dc_car" style="font-weight:900;"></span></div>
+        <div>見積No：<span id="dc_no" style="font-weight:900;"></span></div>
+      </div>
+
+      <div style="font-size:14px;font-weight:800;color:#374151;letter-spacing:1px;">✅ 確認項目（すべてタップしてください）</div>
+      <div id="dc_checks" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+      <div style="background:#fff3e0;border-left:5px solid #e65100;padding:16px 18px;border-radius:10px;font-size:15px;line-height:1.9;color:#5c3300;font-weight:700;">
+        修理箇所に不具合があった場合は、納車日から1ヶ月以内にお申し出ください。無償で再検査いたします。塗装剥がれ等の施工に起因する不具合は、期間経過後も誠実に対応いたします。
+      </div>
+
+      <div style="font-size:15px;font-weight:800;color:#111827;">確認日：<span id="dc_date_display" style="font-weight:900;"></span></div>
+
+      <div>
+        <div style="font-size:16px;font-weight:900;color:#111827;margin-bottom:10px;">✍️ お客様サイン</div>
+        <div style="border:2.5px solid #cbd5e1;border-radius:14px;overflow:hidden;background:#fff;">
+          <canvas id="dcSignCanvas" style="display:block;width:100%;height:220px;touch-action:none;cursor:crosshair;background:#fff;"></canvas>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#f8fafc;border-top:1.5px solid #e2e8f0;">
+            <span style="font-size:14px;color:#64748b;font-weight:700;">指またはペンでサインしてください</span>
+            <button onclick="clearDeliverySign()" style="padding:10px 20px;background:#64748b;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;">クリア</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dc_viewContent" style="display:none;flex-direction:column;gap:16px;"></div>
+  </div>
+  <!-- フッター -->
+  <div style="padding:16px 22px;border-top:2px solid #e5e7eb;display:flex;justify-content:flex-end;gap:12px;background:#f8fafc;border-radius:0 0 20px 20px;position:sticky;bottom:0;">
+    <button onclick="closeDeliveryConfirm()" style="padding:14px 24px;border:1.5px solid #d1d5db;border-radius:10px;background:#fff;font-size:15px;cursor:pointer;font-weight:700;">閉じる</button>
+    <button id="dc_saveBtn" onclick="saveDeliveryConfirm()" disabled style="padding:14px 30px;border:none;border-radius:10px;background:#9ca3af;color:#fff;font-size:16px;font-weight:900;cursor:not-allowed;">✅ 納車確認を保存</button>
+  </div>
+</div>
+</div>
+
+<!-- ★ 案件編集モーダル -->
+<div id="editOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);z-index:8000;align-items:center;justify-content:center;">
+<div style="background:#fff;border-radius:16px;width:min(560px,95vw);max-height:90vh;overflow-y:auto;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,0.25);">
+  <!-- ヘッダー -->
+  <div style="padding:16px 20px;border-bottom:1px solid rgba(0,0,0,0.08);display:flex;justify-content:space-between;align-items:center;background:#f8f9fc;border-radius:16px 16px 0 0;">
+    <div>
+      <div style="font-size:15px;font-weight:700;color:#111;" id="editModalTitle">受付情報の編集</div>
+      <div style="font-size:12px;color:#6b7280;margin-top:2px;" id="editModalSub"></div>
+    </div>
+    <button onclick="closeEditModal()" style="border:none;background:transparent;font-size:20px;cursor:pointer;color:#6b7280;line-height:1;">✕</button>
+  </div>
+  <!-- ボディ -->
+  <div style="padding:18px 20px;display:flex;flex-direction:column;gap:16px;">
+
+    <!-- 顧客・車両 -->
+    <div style="font-size:11px;font-weight:700;color:#6b7280;letter-spacing:1px;border-bottom:1px solid #e5e7eb;padding-bottom:6px;">👤 顧客・車両情報</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div><label style="font-size:12px;color:#374151;display:block;margin-bottom:4px;">顧客名</label><input id="em_customer" type="text" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;"></div>
+      <div><label style="font-size:12px;color:#374151;display:block;margin-bottom:4px;">電話番号</label><input id="em_phone" type="text" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div><label style="font-size:12px;color:#374151;display:block;margin-bottom:4px;">車種</label><input id="em_car_model" type="text" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;"></div>
+      <div><label style="font-size:12px;color:#374151;display:block;margin-bottom:4px;">ナンバー</label><input id="em_plate" type="text" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;"></div>
+    </div>
+
+    <!-- 受付情報 -->
+    <div style="font-size:11px;font-weight:700;color:#6b7280;letter-spacing:1px;border-bottom:1px solid #e5e7eb;padding-bottom:6px;">📋 受付情報</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div><label style="font-size:12px;color:#374151;display:block;margin-bottom:4px;">受付種別</label>
+        <select id="em_type" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;">
+          <option value="板金塗装">板金塗装</option>
+          <option value="レッカー">レッカー</option>
+          <option value="レンタカー貸出">レンタカー貸出</option>
+          <option value="レンタカー返却">レンタカー返却</option>
+          <option value="車検">車検</option>
+          <option value="その他">その他</option>
+        </select>
+      </div>
+      <div><label style="font-size:12px;color:#374151;display:block;margin-bottom:4px;">受付日</label><input id="em_date" type="date" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;"></div>
+    </div>
+    <div><label style="font-size:12px;color:#374151;display:block;margin-bottom:4px;">損傷・メモ</label><textarea id="em_note" rows="2" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;resize:vertical;"></textarea></div>
+
+    <!-- レッカー -->
+    <div style="font-size:11px;font-weight:700;color:#6b7280;letter-spacing:1px;border-bottom:1px solid #e5e7eb;padding-bottom:6px;">🚚 レッカー搬送</div>
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;">
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+        <input type="checkbox" id="em_towing" style="width:16px;height:16px;cursor:pointer;"> レッカー搬送あり（記録する）
+      </label>
+      <div><input id="em_towing_from" type="text" placeholder="搬送元（例：袋井IC付近）" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;"></div>
+    </div>
+    <div style="font-size:11px;color:#9ca3af;background:#f9fafb;padding:8px 10px;border-radius:8px;">※ レッカー記録は受付データに保存され、案件履歴として残ります（type=レッカー として登録）</div>
+
+    <!-- レンタカー -->
+    <div style="font-size:11px;font-weight:700;color:#6b7280;letter-spacing:1px;border-bottom:1px solid #e5e7eb;padding-bottom:6px;">🚗 レンタカー情報</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div><label style="font-size:12px;color:#374151;display:block;margin-bottom:4px;">貸出日</label><input id="em_rental_start" type="date" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;"></div>
+      <div><label style="font-size:12px;color:#374151;display:block;margin-bottom:4px;">返却日（予定）</label><input id="em_rental_end" type="date" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div>
+        <label style="font-size:12px;color:#374151;display:block;margin-bottom:4px;">貸出金額（税込）</label>
+        <input id="em_rental_fee" type="number" min="0" step="100" placeholder="0" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;">
+        <div style="font-size:11px;color:#9ca3af;margin-top:3px;">車検・1〜2日無料は 0 でOK</div>
+      </div>
+      <div><label style="font-size:12px;color:#374151;display:block;margin-bottom:4px;">貸出車両</label><input id="em_rental_car" type="text" placeholder="例: N-BOX 白" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;"></div>
+    </div>
+
+    <!-- 削除ゾーン -->
+    <div style="margin-top:4px;padding:14px;background:#fff5f5;border:1px solid rgba(200,37,27,0.2);border-radius:10px;">
+      <div style="font-size:12px;font-weight:700;color:#c8251b;margin-bottom:8px;">⚠️ 案件の削除</div>
+      <div style="font-size:12px;color:#6b7280;margin-bottom:10px;">この受付記録を完全に削除します。見積データは別途 index.html で削除してください。この操作は取り消せません。</div>
+      <button id="deleteConfirmBtn" onclick="showDeleteConfirm()" style="padding:8px 16px;background:transparent;border:1.5px solid #c8251b;border-radius:8px;color:#c8251b;font-size:13px;font-weight:700;cursor:pointer;">🗑 この受付を削除する</button>
+      <div id="deleteConfirmArea" style="display:none;margin-top:10px;">
+        <div style="font-size:13px;color:#c8251b;font-weight:700;margin-bottom:8px;">本当に削除しますか？（取り消せません）</div>
+        <div style="display:flex;gap:8px;">
+          <button onclick="document.getElementById('deleteConfirmArea').style.display='none'" style="flex:1;padding:8px;border:1px solid #d1d5db;border-radius:8px;background:#fff;cursor:pointer;font-size:13px;">キャンセル</button>
+          <button onclick="execDeleteReception()" style="flex:1;padding:8px;border:none;border-radius:8px;background:#c8251b;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">削除実行</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <!-- フッター -->
+  <div style="padding:14px 20px;border-top:1px solid rgba(0,0,0,0.08);display:flex;justify-content:flex-end;gap:10px;background:#f8f9fc;border-radius:0 0 16px 16px;">
+    <button onclick="closeEditModal()" style="padding:10px 20px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-size:13px;cursor:pointer;font-weight:600;">キャンセル</button>
+    <button onclick="saveReceptionEdit()" style="padding:10px 24px;border:none;border-radius:8px;background:#1a5fa8;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">💾 保存する</button>
+  </div>
+</div>
+</div>
+
+<script>
+var SB_URL    = 'https://qpesompcvyagodbtafkk.supabase.co';
+var SB_KEY    = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZXNvbXBjdnlhZ29kYnRhZmtrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYxMzIxMjIsImV4cCI6MjEwMTcwODEyMn0.1QR4-aSsi-EHh9bkRv0x80XPisc3e1gdYjzLuwNZJEA';
+var SB_H      = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+var STATUS_URL= 'https://forumauto-rgb.github.io/forumauto-demo/status.html';
+var msgTab    = 'line';
+
+function tick() {
+  var n   = new Date();
+  var hms = [n.getHours(),n.getMinutes(),n.getSeconds()].map(function(x){return String(x).padStart(2,'0');}).join(':');
+  var wd  = ['日','月','火','水','木','金','土'][n.getDay()];
+  document.getElementById('clock').textContent   = hms;
+  document.getElementById('datestr').textContent = n.getFullYear()+'年'+(n.getMonth()+1)+'月'+n.getDate()+'日（'+wd+'）';
+}
+setInterval(tick, 1000); tick();
+
+async function loadStats() {
+  try {
+    // ★ 作業ダッシュボードと同じSTATUSES定義
+    var WORK_STATUSES = ['受付','見積中','作業待ち','板金中','塗装中','組付け磨き'];
+    // ★ JSTで今日の日付を取得（UTCではなく日本時間基準）
+    var _now = new Date();
+    var _jst = new Date(_now.getTime() + 9 * 60 * 60 * 1000);
+    var today = _jst.toISOString().slice(0,10);
+
+    // ① estimatesテーブル（見積作成済み案件）
+    var res = await fetch(SB_URL + '/rest/v1/estimates?select=repair_status,estimate_date,estimate_no&limit=500', { headers: SB_H });
+    var estData = await res.json();
+    var estNos = {}; // 見積番号のセット（receptionとの重複排除用）
+    var wip=0, done=0, todEst=0;
+    if (Array.isArray(estData)) {
+      estData.forEach(function(r){
+        var s = r.repair_status || '受付';
+        if (s === '削除済' || s === '納車済') return;
+        estNos[r.estimate_no] = true;
+        if (WORK_STATUSES.indexOf(s) >= 0) wip++;
+        if (s === '完成') done++;
+        if (String(r.estimate_date||'').slice(0,10) === today) todEst++;
+      });
+    }
+
+    // ② receptionsテーブル（受付のみ・見積未作成も含む）
+    var recRes = await fetch(SB_URL + '/rest/v1/receptions?select=reception_datetime,type&order=reception_datetime.desc&limit=500', { headers: SB_H });
+    var recData = await recRes.json();
+    var todRec = 0;
+    if (Array.isArray(recData)) {
+      recData.forEach(function(r){
+        if (r.type === 'レンタカー返却' || r.type === 'レンタカー貸出') return;
+        // ★ reception_datetimeをJSTに変換して比較
+        var _rdt = r.reception_datetime ? new Date(r.reception_datetime) : null;
+        if (_rdt) {
+          var _rdtJst = new Date(_rdt.getTime() + 9*60*60*1000);
+          if (_rdtJst.toISOString().slice(0,10) === today) todRec++;
+        }
+      });
+    }
+
+    // ★ 本日受付 = receptions（受付した全件）＋ estimates（今日の見積）の多い方
+    var todTotal = Math.max(todEst, todRec);
+
+    document.getElementById('stat-wip').innerHTML   = wip      + '<span class="stat-unit">件</span>';
+    document.getElementById('stat-done').innerHTML  = done     + '<span class="stat-unit">台</span>';
+    document.getElementById('stat-today').innerHTML = todTotal + '<span class="stat-unit">台</span>';
+
+    // ③ レンタカー貸出中（receptionsテーブル・作業ダッシュボードと同じロジック）
+    var lends = await fetch(SB_URL + '/rest/v1/receptions?rental_needed=eq.true&order=reception_datetime.desc&limit=200', { headers: SB_H });
+    var lendsData = await lends.json();
+    var returns = await fetch(SB_URL + '/rest/v1/receptions?type=eq.' + encodeURIComponent('レンタカー返却') + '&order=reception_datetime.desc&limit=200', { headers: SB_H });
+    var returnsData = await returns.json();
+    var returnMap = {};
+    (returnsData||[]).forEach(function(r){
+      var k = r.rental_type || r.car_model || '';
+      if (k && !returnMap[k]) returnMap[k] = r.reception_datetime;
+    });
+    var activeRental = 0;
+    var seen = {};
+    (lendsData||[]).forEach(function(r){
+      if (r.type === 'レンタカー返却') return;
+      var k = r.rental_type || r.car_model || '';
+      if (!k || seen[k]) return;
+      seen[k] = true;
+      if (returnMap[k] && returnMap[k] >= (r.reception_datetime||'')) return;
+      activeRental++;
+    });
+    var el = document.getElementById('stat-rental');
+    if (el) el.innerHTML = activeRental + '<span class="stat-unit">台</span>';
+
+  } catch(e) { console.error('loadStatsエラー', e); }
+}
+
+var _casesData = [], _casesRecMap = {}, _casesDcMap = {};
+
+async function loadCases() {
+  var tb = document.getElementById('cases-tbody');
+  tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--txt3);padding:20px;">読み込み中...</td></tr>';
+  try {
+    var url = SB_URL + '/rest/v1/estimates'
+            + '?select=estimate_no,customer_name,car_name,repair_status,estimate_date,plate,reception_id,id'
+            + '&repair_status=not.in.(納車済,キャンセル,削除済)'
+            + '&order=estimate_date.desc&limit=50';
+    var res  = await fetch(url, { headers: SB_H });
+    var data = await res.json();
+    if (!Array.isArray(data) || !data.length) {
+      _casesData = [];
+      tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--txt3);padding:20px;">案件なし</td></tr>';
+      return;
+    }
+    // ★ receptions（レンタカー情報）と delivery_confirmations（納車確認済み案件）を並行取得
+    var recMapPromise = (async function(){
+      var recMap = {};
+      try {
+        var recUrl = SB_URL + '/rest/v1/receptions?select=id,rental_needed,rental_type,rental_fee,rental_start_date,rental_end_date&rental_needed=eq.true&limit=200';
+        var recRes = await fetch(recUrl, { headers: SB_H });
+        var recData = await recRes.json();
+        if (Array.isArray(recData)) {
+          recData.forEach(function(r){ recMap[r.id] = r; });
+        }
+      } catch(e) {}
+      return recMap;
+    })();
+    var dcMapPromise = (async function(){
+      var dcMap = {};
+      try {
+        var dcUrl = SB_URL + '/rest/v1/delivery_confirmations?select=estimate_id,delivered_at&order=delivered_at.desc&limit=500';
+        var dcRes = await fetch(dcUrl, { headers: SB_H });
+        var dcData = await dcRes.json();
+        if (Array.isArray(dcData)) {
+          dcData.forEach(function(d){ if (!dcMap[String(d.estimate_id)]) dcMap[String(d.estimate_id)] = d; });
+        }
+      } catch(e) {}
+      return dcMap;
+    })();
+    var maps = await Promise.all([recMapPromise, dcMapPromise]);
+    var recMap = maps[0], dcMap = maps[1];
+
+    _casesData = data; _casesRecMap = recMap; _casesDcMap = dcMap;
+    renderCasesRows();
+  } catch(e) {
+    tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--txt3);padding:20px;">読み込みエラー</td></tr>';
+  }
+}
+
+function renderCasesRows() {
+  var tb = document.getElementById('cases-tbody');
+  var data = _casesData, recMap = _casesRecMap, dcMap = _casesDcMap;
+  if (!Array.isArray(data) || !data.length) {
+    tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--txt3);padding:20px;">案件なし</td></tr>';
+    return;
+  }
+  var h = '';
+  data.forEach(function(r) {
+      var bc = getBadgeClass(r.repair_status || '');
+      var p4 = (r.plate||'').replace(/[-\s]/g,'').slice(-4);
+      var su = STATUS_URL + '?id=' + encodeURIComponent(r.estimate_no||'');
+      var no  = esc(r.estimate_no||'');
+      var cus = esc(r.customer_name||'');
+      var car = esc(r.car_name||'');
+      var rid = esc(r.reception_id||'');
+
+      // レンタカー表示
+      var rec = recMap[r.reception_id] || null;
+      var rentalCell = '<span style="color:#9ca3af;font-size:12px;">—</span>';
+      if (rec && rec.rental_needed) {
+        var fee = (rec.rental_fee === 0 || rec.rental_fee === null) ? '<span style="color:#157a47;font-weight:700;">無料</span>' : '¥' + Number(rec.rental_fee).toLocaleString();
+        var rcar = esc(rec.rental_type || '');
+        var sd = (rec.rental_start_date||'').slice(0,10);
+        rentalCell = '<span style="font-size:11px;line-height:1.5;">'
+          + (rcar ? rcar + '<br>' : '')
+          + (sd ? sd + '<br>' : '')
+          + fee + '</span>';
+      }
+
+      var isComplete = (r.repair_status === '完成');
+      h += isComplete ? '<tr class="blink-complete">' : '<tr>';
+      h += '<td style="font-weight:700;color:var(--txt);white-space:nowrap;">' + no + '</td>';
+      h += '<td>' + cus + '</td>';
+      h += '<td>' + car + '</td>';
+      if (isComplete) {
+        h += '<td><span class="badge badge-complete-alert">🔔 完成・要チェック</span></td>';
+      } else {
+        h += '<td><span class="badge ' + bc + '">' + esc(r.repair_status||'—') + '</span></td>';
+      }
+      h += '<td>' + esc((r.estimate_date||'').slice(0,10)) + '</td>';
+      h += '<td>' + rentalCell + '</td>';
+      h += '<td style="white-space:nowrap;">';
+      // ★ 完成案件：品質チェックボタン（data属性で文字列エスケープ問題を回避）
+      if (isComplete) {
+        var qcId  = (r.id||no).replace(/'/g,'&apos;');
+        var qcNo  = no.replace(/'/g,'&apos;');
+        var qcCus = (r.customer_name||'').replace(/'/g,'&apos;').replace(/"/g,'&quot;');
+        var qcCar = (r.car_name||'').replace(/'/g,'&apos;').replace(/"/g,'&quot;');
+        h += '<button class="act-btn qc-btn" data-id="'+qcId+'" data-no="'+qcNo+'" data-cus="'+qcCus+'" data-car="'+qcCar+'" style="color:#fff;border-color:#e65100;background:#e65100;font-weight:700;">✅ 品質チェック</button>';
+      }
+      if (rid) {
+        h += '<button class="act-btn" style="color:#1a5fa8;border-color:rgba(26,95,168,0.3);background:rgba(26,95,168,0.06);" onclick="openEditModal(\'' + rid + '\',\'' + no + '\',\'' + cus + '\')">✏️ 受付</button>';
+      } else {
+        h += '<button class="act-btn" style="color:#9ca3af;border-color:#e5e7eb;background:#f9fafb;cursor:default;" title="受付IDが未紐付けのため編集不可">✏️ 受付</button>';
+      }
+      h += '<button class="act-btn line-btn" onclick="quickSend(\'' + no + '\',\'' + cus + '\',\'' + car + '\',\'' + p4 + '\')">📤 送信</button>';
+      h += '<a class="act-btn" href="' + su + '" target="_blank">🔍 進捗</a>';
+      h += '<button class="act-btn" style="color:#6a1b9a;border-color:rgba(107,63,192,0.3);background:rgba(107,63,192,0.06);" onclick="showPhotoQR(\'' + no + '\',\'' + cus + '\',\'' + car + '\')">📸 写真</button>';
+      if (!isComplete) {
+        h += '<button class="act-btn" style="color:#c8251b;border-color:rgba(200,37,27,0.3);background:rgba(200,37,27,0.06);" onclick="cancelCase(\'' + no + '\',\'' + cus + '\')">✖ 取消</button>';
+      }
+      // ★ 納車確認ボタン（完成・納車準備完了案件、または確認済み案件で表示）
+      var dcRec = dcMap[String(r.id || '')];
+      var isReadyForDelivery = (r.repair_status === '完成' || r.repair_status === '納車準備完了');
+      if (dcRec || isReadyForDelivery) {
+        var dcId  = (r.id||no).replace(/'/g,'&apos;');
+        var dcNo  = no.replace(/'/g,'&apos;');
+        var dcCus = (r.customer_name||'').replace(/'/g,'&apos;').replace(/"/g,'&quot;');
+        var dcCar = (r.car_name||'').replace(/'/g,'&apos;').replace(/"/g,'&quot;');
+        if (dcRec) {
+          h += '<button class="act-btn dc-view-btn" data-id="'+dcId+'" data-no="'+dcNo+'" data-cus="'+dcCus+'" data-car="'+dcCar+'" style="color:#0d47a1;border-color:rgba(13,71,161,0.3);background:rgba(13,71,161,0.06);font-weight:700;">📄 納車確認済み</button>';
+        } else {
+          h += '<button class="act-btn dc-open-btn" data-id="'+dcId+'" data-no="'+dcNo+'" data-cus="'+dcCus+'" data-car="'+dcCar+'" style="color:#fff;border-color:#0d47a1;background:#1976d2;font-weight:700;">🚗 納車確認</button>';
+        }
+      }
+    h += '</td></tr>';
+  });
+  tb.innerHTML = h;
+  document.getElementById('last-update').textContent = new Date().toLocaleTimeString('ja-JP');
+  var badge = document.getElementById('caseBadge');
+  if (badge) {
+    var count = data.length;
+    badge.textContent = count + '件';
+    badge.style.display = count > 0 ? 'block' : 'none';
+  }
+}
+
+// ★ 案件テーブルへスクロール
+function scrollToCases() {
+  var el = document.getElementById('casesSection');
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // ハイライト演出
+  el.style.transition = 'box-shadow 0.3s';
+  el.style.boxShadow = '0 0 0 3px rgba(200,37,27,0.4)';
+  setTimeout(function() {
+    el.style.boxShadow = '0 2px 6px rgba(0,0,0,0.07)';
+  }, 1500);
+}
+
+function getBadgeClass(s) {
+  if (s==='見積中')    return 'b-blue';
+  if (s==='入庫中')    return 'b-orange';
+  if (s==='鈑金中'||s==='板金中') return 'b-red';
+  if (s==='塗装中')    return 'b-purple';
+  if (s==='完成')      return 'b-green';
+  if (s==='キャンセル') return 'b-gray';
+  return 'b-gray';
+}
+
+function toggleSendPanel() {
+  var p = document.getElementById('send-panel');
+  if (p.style.display === 'none') {
+    p.style.display = 'block';
+    setTimeout(function(){ p.scrollIntoView({ behavior:'smooth', block:'start' }); }, 50);
+  } else {
+    p.style.display = 'none';
+  }
+}
+
+function quickSend(no, cust, car, plate) {
+  document.getElementById('sf-no').value       = no;
+  document.getElementById('sf-customer').value = cust;
+  document.getElementById('sf-car').value      = car;
+  document.getElementById('sf-plate').value    = plate;
+  updateMsg();
+  var p = document.getElementById('send-panel');
+  p.style.display = 'block';
+  setTimeout(function(){ p.scrollIntoView({ behavior:'smooth', block:'start' }); }, 50);
+}
+
+function switchTab(tab, el) {
+  msgTab = tab;
+  document.querySelectorAll('.msg-tab').forEach(function(b){ b.classList.remove('active'); });
+  el.classList.add('active');
+  updateMsg();
+}
+
+function getV() {
+  return {
+    no:       document.getElementById('sf-no').value.trim()       || '（未入力）',
+    customer: document.getElementById('sf-customer').value.trim() || '（未入力）',
+    car:      document.getElementById('sf-car').value.trim()      || '（未入力）',
+    plate:    document.getElementById('sf-plate').value.trim()    || '（未入力）',
+    email:    document.getElementById('sf-email').value.trim()    || '',
+    url:      STATUS_URL + '?id=' + encodeURIComponent(document.getElementById('sf-no').value.trim())
+  };
+}
+
+function lineText(v) {
+  return '【フォーラムオート（デモ）】修理進捗のご案内\n\n'
+    + v.customer + ' 様\n\nいつもありがとうございます。\n修理の進捗状況をいつでもご確認いただけます。\n\n'
+    + '━━━━━━━━━━━━━━━\n🚗 お車：' + v.car + '\n📋 見積番号：' + v.no + '\n━━━━━━━━━━━━━━━\n\n'
+    + '▼ 進捗確認はこちら\n' + v.url + '\n\n'
+    + '🔑 暗証番号：ナンバー下4桁（' + v.plate + '）\n\n'
+    + '作業動画・修理費用もご確認いただけます。\nご不明な点はお気軽にご連絡ください。\n\n'
+    + '☎ 0538-23-0000（8:00〜18:00 日祝定休）\nフォーラムオート（デモ）';
+}
+function mailSubject(v) { return '【フォーラムオート（デモ）】' + v.car + ' 修理進捗のご案内（' + v.no + '）'; }
+function mailBody(v) {
+  return v.customer + ' 様\n\nお世話になっております。フォーラムオート（デモ）でございます。\n\n'
+    + 'この度はご入庫いただきありがとうございます。\n修理の進捗状況をオンラインでご確認いただけますのでご案内いたします。\n\n'
+    + '━━━━━━━━━━━━━━━━━━━━\n　車両名　：' + v.car + '\n　見積番号：' + v.no + '\n━━━━━━━━━━━━━━━━━━━━\n\n'
+    + '▼ 修理進捗確認ページ\n' + v.url + '\n\n'
+    + '【ログイン方法】\n① 上記URLを開く\n② 見積番号は自動入力されます\n③ 暗証番号：ナンバー下4桁「' + v.plate + '」を入力\n\n'
+    + 'ご不明な点はお気軽にご連絡ください。\n\n'
+    + '━━━━━━━━━━━━━━━━━━━━\n有限会社フォーラムオート（デモ）\n静岡県袋井市下山梨545\nTEL：0538-23-0000（8:00〜18:00 日祝定休）\n━━━━━━━━━━━━━━━━━━━━';
+}
+
+function updateMsg() {
+  var v = getV();
+  var t = msgTab === 'line' ? lineText(v) : (mailSubject(v) + '\n\n' + mailBody(v));
+  document.getElementById('msg-preview').innerHTML = t.replace(v.url, '<span class="url-hl">' + v.url + '</span>');
+}
+
+function doLine() {
+  var v = getV(); var t = lineText(v);
+  clipCopy(t);
+  setTimeout(function(){ window.open('https://line.me/R/msg/text/?' + encodeURIComponent(t), '_blank'); }, 300);
+  showToast('テキストをコピーしました。LINEに貼り付けて送信してください。');
+}
+function doMail() {
+  var v = getV();
+  window.location.href = 'mailto:' + encodeURIComponent(v.email) + '?subject=' + encodeURIComponent(mailSubject(v)) + '&body=' + encodeURIComponent(mailBody(v));
+}
+function doCopy() {
+  var v = getV();
+  var t = msgTab === 'line' ? lineText(v) : (mailSubject(v) + '\n\n' + mailBody(v));
+  clipCopy(t); showToast('コピーしました！');
+}
+
+function clipCopy(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(function(){ fbCopy(text); });
+  } else { fbCopy(text); }
+}
+function fbCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(ta);
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 3000);
+}
+
+function esc(s) {
+  return String(s||'').replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+// ★ ズーム機能
+var currentZoom = 1.0;
+var MIN_ZOOM = 0.6;
+var MAX_ZOOM = 2.0;
+
+function applyZoom() {
+  var el = document.getElementById('zoomTarget');
+  if (!el) return;
+  var lbl = document.getElementById('zoomLabel');
+  // transform: scaleで拡大縮小
+  el.style.transformOrigin = 'top center';
+  el.style.transform = 'scale(' + currentZoom + ')';
+  // スケール後の高さ補正（コンテンツが切れないよう）
+  var naturalH = el.scrollHeight;
+  if (currentZoom > 1) {
+    el.style.marginBottom = Math.round(naturalH * (currentZoom - 1)) + 'px';
+  } else {
+    el.style.marginBottom = '0';
+  }
+  if (lbl) lbl.textContent = Math.round(currentZoom * 100) + '%';
+  try { localStorage.setItem('fa_dash_zoom', currentZoom); } catch(e) {}
+}
+
+function changeZoom(delta) {
+  var next = Math.round((currentZoom + delta) * 10) / 10;
+  if (next < MIN_ZOOM || next > MAX_ZOOM) return;
+  currentZoom = next;
+  applyZoom();
+}
+
+function resetZoom() {
+  currentZoom = 1.0;
+  applyZoom();
+}
+
+// 前回ズームを復元
+(function(){
+  try {
+    var saved = parseFloat(localStorage.getItem('fa_dash_zoom'));
+    if (saved && saved >= MIN_ZOOM && saved <= MAX_ZOOM) {
+      currentZoom = saved;
+      document.addEventListener('DOMContentLoaded', applyZoom);
+    }
+  } catch(e) {}
+})();
+
+// キーボードショートカット
+document.addEventListener('keydown', function(e) {
+  if ((e.key === '+' || e.key === '=') && !e.target.matches('input,textarea')) changeZoom(0.1);
+  if ((e.key === '-' || e.key === '_') && !e.target.matches('input,textarea')) changeZoom(-0.1);
+  if (e.key === '0' && !e.target.matches('input,textarea')) resetZoom();
+});
+
+// ★ 写真QRポップアップ
+function closePhotoQr() {
+  var el = document.getElementById('photoQrOverlay');
+  if(el) el.remove();
+}
+
+function showPhotoQR(estimateNo, customerName, carName) {
+  var sessionId = 'fa_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+  var baseUrl = 'https://forumauto-rgb.github.io/forumauto-demo/photo_upload.html';
+  var uploadUrl = baseUrl
+    + '?session=' + sessionId
+    + '&eid=' + encodeURIComponent(estimateNo)
+    + '&name=' + encodeURIComponent(customerName)
+    + '&car=' + encodeURIComponent(carName)
+    + '&cat=photoWork';
+
+  // ポップアップを作成
+  var overlay = document.createElement('div');
+  overlay.id = 'photoQrOverlay';
+  overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;';
+  overlay.onclick = function(e){ if(e.target===overlay) overlay.remove(); };
+
+  var box = document.createElement('div');
+  box.style.cssText = 'background:white;border-radius:16px;padding:24px;max-width:340px;width:90%;text-align:center;';
+
+  box.innerHTML = '<div style="font-size:16px;font-weight:bold;color:#1a3a6b;margin-bottom:4px;">📸 作業写真を撮影</div>'
+    + '<div style="font-size:13px;color:#6b7a99;margin-bottom:4px;">' + customerName + ' 様 / ' + carName + '</div>'
+    + '<div style="font-size:11px;color:#888;margin-bottom:14px;">スマホでQRを読み取って登録</div>'
+    + '<div id="photoQrArea" style="width:200px;height:200px;margin:0 auto 12px;border:2px solid #e0e0e0;border-radius:8px;display:flex;align-items:center;justify-content:center;">'
+    + '<div style="font-size:11px;color:#999;">QR生成中...</div></div>'
+    + '<div style="font-size:10px;color:#888;background:#f5f5f5;padding:6px;border-radius:6px;word-break:break-all;margin-bottom:14px;">' + uploadUrl + '</div>'
+    + '<div style="display:flex;gap:8px;">'
+    + '<button onclick="closePhotoQr()" style="flex:1;padding:10px;border:2px solid #ddd;border-radius:8px;background:white;cursor:pointer;font-size:13px;font-weight:bold;color:#666;">閉じる</button>'
+    + '<a href="' + uploadUrl + '" target="_blank" style="flex:2;padding:10px;border:none;border-radius:8px;background:linear-gradient(135deg,#6a1b9a,#8e24aa);color:white;font-size:13px;font-weight:bold;text-decoration:none;display:flex;align-items:center;justify-content:center;cursor:pointer;">📱 PCで開く</a>'
+    + '</div>';
+
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+
+  // QRコード生成
+  var qrImg = document.createElement('img');
+  qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(uploadUrl);
+  qrImg.style.cssText = 'width:180px;height:180px;';
+  qrImg.onload = function() {
+    var area = document.getElementById('photoQrArea');
+    if(area) { area.innerHTML = ''; area.appendChild(qrImg); }
+  };
+}
+
+// ★ キャンセル処理（案件をキャンセル状態に変更）
+async function cancelCase(estimateNo, customerName) {
+  if (!estimateNo) return;
+  if (!confirm(customerName + ' 様の案件「' + estimateNo + '」を\nキャンセルしますか？\n\nダッシュボードから非表示になります。\n（過去案件として検索可能です）')) return;
+  try {
+    var res = await fetch(SB_URL + '/rest/v1/estimates?estimate_no=eq.' + encodeURIComponent(estimateNo), {
+      method: 'PATCH',
+      headers: Object.assign({}, SB_H, {
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal'
+      }),
+      body: JSON.stringify({ repair_status: 'キャンセル' })
+    });
+    if (res.ok) {
+      showToast('✖ ' + estimateNo + ' をキャンセルしました');
+      loadCases();
+      loadStats();
+    } else {
+      showToast('エラーが発生しました');
+    }
+  } catch(e) {
+    showToast('通信エラー: ' + e.message);
+  }
+}
+
+
+// ★ 品質チェック関数群
+var _qcEstimateId = null;
+var _qcEstimateNo = null;
+
+var QC_PROCESS_ITEMS = [
+  '板金修正仕上がり確認','パテ工程確認','下地処理確認','塗装仕上がり確認',
+  'ブース内異物・ゴミ確認','磨き・肌調整確認','部品取付確認','エーミング実施確認',
+  '室内清掃確認','外装洗車確認','ガラス・ミラー確認','タイヤ・ホイール確認'
+];
+var QC_PHOTO_ITEMS = [
+  '受付時写真','作業前写真','板金工程写真','塗装工程写真','完成写真','納車前最終写真'
+];
+
+async function openQualityCheck(estimateId, estimateNo, customerName, carName) {
+  _qcEstimateId = estimateId;
+  _qcEstimateNo = estimateNo;
+  document.getElementById('qc_subtitle').textContent = estimateNo + ' — ' + customerName + ' 様（' + carName + '）';
+  // 今日の日付をセット
+  document.getElementById('qc_date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('qc_payment_amount').value = '';
+  document.getElementById('qc_payment_status').value = '';
+  document.getElementById('qc_payment_memo').value = '';
+  // ★ 社員マスターからセレクトを動的生成
+  try {
+    var sRes = await fetch(SB_URL + '/rest/v1/staff?select=name,dept,status&status=eq.在籍&order=name.asc', { headers: SB_H });
+    var sData = await sRes.json();
+    var sel = document.getElementById('qc_staff');
+    sel.innerHTML = '<option value="">— 選択してください —</option>';
+    if (Array.isArray(sData)) {
+      sData.forEach(function(s){
+        var opt = document.createElement('option');
+        opt.value = s.name || '';
+        opt.textContent = (s.name||'') + (s.dept ? '（'+s.dept+'）' : '');
+        sel.appendChild(opt);
+      });
+    }
+  } catch(e) {
+    // 取得失敗時はテキスト入力に切り替え
+    var sel = document.getElementById('qc_staff');
+    sel.outerHTML = '<input id="qc_staff" type="text" placeholder="担当者名を入力" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;">';
+  }
+  document.getElementById('qc_staff').value = '';
+  document.getElementById('qc_memo').value = '';
+
+  // 工程チェック項目を生成
+  var pcHtml = '';
+  QC_PROCESS_ITEMS.forEach(function(item, i){
+    pcHtml += '<label style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:#f9fafb;border-radius:8px;cursor:pointer;border:1px solid #e5e7eb;">'
+      + '<input type="checkbox" id="qc_proc_' + i + '" style="width:17px;height:17px;accent-color:#e65100;cursor:pointer;">'
+      + '<span style="font-size:13px;">' + item + '</span></label>';
+  });
+  document.getElementById('qc_process_checks').innerHTML = pcHtml;
+
+  // 写真チェック項目を生成
+  var phHtml = '';
+  QC_PHOTO_ITEMS.forEach(function(item, i){
+    phHtml += '<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#f0fdf4;border-radius:8px;cursor:pointer;border:1px solid #bbf7d0;">'
+      + '<input type="checkbox" id="qc_photo_' + i + '" style="width:16px;height:16px;accent-color:#2e7d32;cursor:pointer;">'
+      + '<span style="font-size:12px;">' + item + '</span></label>';
+  });
+  document.getElementById('qc_photo_checks').innerHTML = phHtml;
+
+  document.getElementById('qualityOverlay').style.display = 'flex';
+}
+
+function closeQualityCheck() {
+  document.getElementById('qualityOverlay').style.display = 'none';
+  _qcEstimateId = null;
+  _qcEstimateNo = null;
+}
+
+async function saveQualityCheck() {
+  if (!_qcEstimateId) return;
+
+  // 工程チェック結果を収集
+  var processResults = {};
+  QC_PROCESS_ITEMS.forEach(function(item, i){
+    var cb = document.getElementById('qc_proc_' + i);
+    processResults[item] = cb ? cb.checked : false;
+  });
+  // 写真チェック結果を収集
+  var photoResults = {};
+  QC_PHOTO_ITEMS.forEach(function(item, i){
+    var cb = document.getElementById('qc_photo_' + i);
+    photoResults[item] = cb ? cb.checked : false;
+  });
+
+  var checkedCount = Object.values(processResults).filter(Boolean).length;
+  var totalCount = QC_PROCESS_ITEMS.length;
+
+  var payload = {
+    repair_status: '納車準備完了',
+    payment_memo: [
+      '【入金状況】' + (document.getElementById('qc_payment_status').value || '未確認'),
+      '【確定額】¥' + (parseInt(document.getElementById('qc_payment_amount').value)||0).toLocaleString(),
+      document.getElementById('qc_payment_memo').value ? '【備考】' + document.getElementById('qc_payment_memo').value : '',
+      '【確認者】' + (document.getElementById('qc_staff').value || '—'),
+      '【確認日】' + (document.getElementById('qc_date').value || '—'),
+      '【コメント】' + (document.getElementById('qc_memo').value || '—'),
+      '【工程チェック】' + checkedCount + '/' + totalCount + '項目完了',
+      '【process_check】' + JSON.stringify(processResults),
+      '【photo_check】' + JSON.stringify(photoResults)
+    ].filter(Boolean).join(' | ')
+  };
+
+  try {
+    var res = await fetch(SB_URL + '/rest/v1/estimates?estimate_no=eq.' + encodeURIComponent(_qcEstimateNo), {
+      method: 'PATCH',
+      headers: Object.assign({}, SB_H, {'Content-Type':'application/json','Prefer':'return=minimal'}),
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      showToast('✅ 品質チェックを保存しました（' + checkedCount + '/' + totalCount + '項目）');
+      closeQualityCheck();
+      loadCases();
+      loadStats();
+    } else {
+      var err = await res.text();
+      showToast('保存エラー: ' + err);
+    }
+  } catch(e) {
+    showToast('通信エラー: ' + e.message);
+  }
+}
+
+// ★ 品質チェックボタン：イベント委譲（data属性方式）
+document.addEventListener('click', function(e){
+  var btn = e.target.closest('.qc-btn');
+  if (!btn) return;
+  e.preventDefault();
+  e.stopPropagation();
+  openQualityCheck(
+    btn.dataset.id,
+    btn.dataset.no,
+    btn.dataset.cus,
+    btn.dataset.car
+  );
+});
+
+// ★ 納車確認ボタン：イベント委譲（data属性方式）
+document.addEventListener('click', function(e){
+  var openBtn = e.target.closest('.dc-open-btn');
+  if (openBtn) {
+    e.preventDefault();
+    e.stopPropagation();
+    openDeliveryConfirm(openBtn.dataset.id, openBtn.dataset.no, openBtn.dataset.cus, openBtn.dataset.car);
+    return;
+  }
+  var viewBtn = e.target.closest('.dc-view-btn');
+  if (viewBtn) {
+    e.preventDefault();
+    e.stopPropagation();
+    viewDeliveryConfirm(viewBtn.dataset.id, viewBtn.dataset.no, viewBtn.dataset.cus, viewBtn.dataset.car);
+  }
+});
+
+// ★ 納車確認モーダル（お客様サイン付き）
+var DC_CHECK_ITEMS = [
+  '修理箇所の仕上がりを確認しました',
+  'ドア・ライト等の動作を確認しました',
+  '車内・洗車の状態を確認しました',
+  'お預かり品・貴重品の返却を受けました',
+  '保証と今後の注意について説明を受けました'
+];
+var _dcEstimateId = null, _dcEstimateNo = null, _dcCustomer = null, _dcCar = null;
+var _dcChecked = [];
+var _dcSignCtx = null, _dcIsDrawing = false, _dcHasDrawn = false;
+
+function openDeliveryConfirm(estimateId, estimateNo, customerName, carName) {
+  _dcEstimateId = estimateId; _dcEstimateNo = estimateNo; _dcCustomer = customerName; _dcCar = carName;
+  document.getElementById('dc_subtitle').textContent = estimateNo + ' — ' + customerName + ' 様（' + carName + '）';
+  document.getElementById('dc_customer').textContent = customerName;
+  document.getElementById('dc_car').textContent = carName;
+  document.getElementById('dc_no').textContent = estimateNo;
+  var today = new Date();
+  document.getElementById('dc_date_display').textContent = today.getFullYear() + '年' + (today.getMonth()+1) + '月' + today.getDate() + '日';
+
+  _dcChecked = DC_CHECK_ITEMS.map(function(){ return false; });
+  renderDcChecks();
+  _dcHasDrawn = false;
+  _dcIsDrawing = false;
+
+  document.getElementById('dc_formView').style.display = 'flex';
+  document.getElementById('dc_viewContent').style.display = 'none';
+  document.getElementById('dc_saveBtn').style.display = 'inline-block';
+  updateDcSaveState();
+
+  document.getElementById('deliveryOverlay').style.display = 'flex';
+  setTimeout(initDeliverySign, 100);
+}
+
+function closeDeliveryConfirm() {
+  document.getElementById('deliveryOverlay').style.display = 'none';
+  _dcEstimateId = null; _dcEstimateNo = null; _dcCustomer = null; _dcCar = null;
+  _dcHasDrawn = false;
+}
+
+function renderDcChecks() {
+  var el = document.getElementById('dc_checks');
+  el.innerHTML = DC_CHECK_ITEMS.map(function(label, i) {
+    var checked = _dcChecked[i];
+    return '<div onclick="toggleDcCheck(' + i + ')" style="display:flex;align-items:center;gap:14px;padding:16px 18px;border:2.5px solid ' + (checked?'#16a34a':'#cbd5e1') + ';border-radius:14px;cursor:pointer;background:' + (checked?'#e8f8ee':'#fff') + ';">'
+      + '<div style="width:32px;height:32px;border-radius:8px;border:2.5px solid ' + (checked?'#16a34a':'#94a3b8') + ';background:' + (checked?'#16a34a':'#fff') + ';display:flex;align-items:center;justify-content:center;flex-shrink:0;">'
+      + (checked ? '<span style="color:#fff;font-size:20px;font-weight:900;">✓</span>' : '')
+      + '</div>'
+      + '<span style="font-size:17px;font-weight:700;color:#111827;">' + esc(label) + '</span>'
+      + '</div>';
+  }).join('');
+}
+
+function toggleDcCheck(i) {
+  _dcChecked[i] = !_dcChecked[i];
+  renderDcChecks();
+  updateDcSaveState();
+}
+
+function updateDcSaveState() {
+  var allChecked = _dcChecked.length === DC_CHECK_ITEMS.length && _dcChecked.every(Boolean);
+  var btn = document.getElementById('dc_saveBtn');
+  if (allChecked && _dcHasDrawn) {
+    btn.disabled = false; btn.style.background = '#16a34a'; btn.style.cursor = 'pointer';
+  } else {
+    btn.disabled = true; btn.style.background = '#9ca3af'; btn.style.cursor = 'not-allowed';
+  }
+}
+
+function initDeliverySign() {
+  var canvas = document.getElementById('dcSignCanvas');
+  if (!canvas) return;
+  canvas.width = canvas.offsetWidth * 2 || 800;
+  canvas.height = 440;
+  _dcSignCtx = canvas.getContext('2d');
+  _dcSignCtx.scale(2, 2);
+  _dcSignCtx.strokeStyle = '#111827';
+  _dcSignCtx.lineWidth = 2.5;
+  _dcSignCtx.lineCap = 'round';
+  canvas.onmousedown = function(e) {
+    _dcIsDrawing = true; _dcHasDrawn = true;
+    _dcSignCtx.beginPath();
+    var r = canvas.getBoundingClientRect();
+    _dcSignCtx.moveTo((e.clientX-r.left)/(r.width/(canvas.width/2)), (e.clientY-r.top)/(r.height/(canvas.height/2)));
+  };
+  canvas.onmousemove = function(e) {
+    if (!_dcIsDrawing) return;
+    var r = canvas.getBoundingClientRect();
+    _dcSignCtx.lineTo((e.clientX-r.left)/(r.width/(canvas.width/2)), (e.clientY-r.top)/(r.height/(canvas.height/2)));
+    _dcSignCtx.stroke();
+  };
+  canvas.onmouseup = function() { _dcIsDrawing = false; updateDcSaveState(); };
+  canvas.ontouchstart = function(e) {
+    e.preventDefault();
+    _dcIsDrawing = true; _dcHasDrawn = true;
+    var t = e.touches[0], r = canvas.getBoundingClientRect();
+    _dcSignCtx.beginPath();
+    _dcSignCtx.moveTo((t.clientX-r.left)/(r.width/(canvas.width/2)), (t.clientY-r.top)/(r.height/(canvas.height/2)));
+  };
+  canvas.ontouchmove = function(e) {
+    e.preventDefault();
+    if (!_dcIsDrawing) return;
+    var t = e.touches[0], r = canvas.getBoundingClientRect();
+    _dcSignCtx.lineTo((t.clientX-r.left)/(r.width/(canvas.width/2)), (t.clientY-r.top)/(r.height/(canvas.height/2)));
+    _dcSignCtx.stroke();
+  };
+  canvas.ontouchend = function() { _dcIsDrawing = false; updateDcSaveState(); };
+  // ★ キャンバス外でマウスボタンを離した場合の保険（canvas上のmouseupだけでは拾えないため）
+  document.onmouseup = function() { _dcIsDrawing = false; };
+  document.ontouchend = function() { _dcIsDrawing = false; };
+}
+
+function clearDeliverySign() {
+  var c = document.getElementById('dcSignCanvas');
+  if (_dcSignCtx && c) _dcSignCtx.clearRect(0, 0, c.width/2, c.height/2);
+  _dcHasDrawn = false;
+  updateDcSaveState();
+}
+
+function getDeliverySignDataURL() {
+  var c = document.getElementById('dcSignCanvas');
+  return c ? c.toDataURL() : '';
+}
+
+async function saveDeliveryConfirm() {
+  if (!_dcEstimateId) return;
+  var allChecked = _dcChecked.length === DC_CHECK_ITEMS.length && _dcChecked.every(Boolean);
+  var signData = getDeliverySignDataURL();
+  if (!allChecked || !_dcHasDrawn || !signData) {
+    showToast('確認項目とサインをすべて入力してください');
+    return;
+  }
+  var checksObj = {};
+  DC_CHECK_ITEMS.forEach(function(label, i) { checksObj[label] = _dcChecked[i]; });
+  var payload = {
+    estimate_id: String(_dcEstimateId),
+    customer_name: _dcCustomer || '',
+    vehicle_name: _dcCar || '',
+    checks: checksObj,
+    signature_data: signData,
+    note: _dcEstimateNo || ''
+  };
+  var savedEstimateId = _dcEstimateId, savedEstimateNo = _dcEstimateNo;
+  try {
+    var res = await fetch(SB_URL + '/rest/v1/delivery_confirmations', {
+      method: 'POST',
+      headers: Object.assign({}, SB_H, {'Content-Type':'application/json','Prefer':'return=minimal'}),
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      var err = await res.text();
+      showToast('保存エラー: ' + err);
+      return;
+    }
+    try {
+      await fetch(SB_URL + '/rest/v1/estimates?estimate_no=eq.' + encodeURIComponent(savedEstimateNo), {
+        method: 'PATCH',
+        headers: Object.assign({}, SB_H, {'Content-Type':'application/json','Prefer':'return=minimal'}),
+        body: JSON.stringify({ repair_status: '納車済' })
+      });
+    } catch(ue) {}
+
+    showToast('✅ 納車確認を保存しました');
+    closeDeliveryConfirm();
+
+    // ★ サーバー再取得なしでその場のボタン表示だけを更新（一覧から即消えないように）。
+    //   repair_status はローカルで書き換えない — dcMap の有無だけでボタン表示を切り替えるため、
+    //   isComplete/取消ボタンの判定を汚染しない。renderCasesRows は saveDeliveryConfirm の成否と
+    //   無関係な描画処理なので、失敗しても「通信エラー」として誤表示しないよう別途catchする。
+    try {
+      _casesDcMap[String(savedEstimateId)] = { estimate_id: savedEstimateId, delivered_at: new Date().toISOString() };
+      renderCasesRows();
+      loadStats();
+    } catch (re) {
+      console.error('renderCasesRows failed after delivery confirm save', re);
+    }
+  } catch(e) {
+    showToast('通信エラー: ' + e.message);
+  }
+}
+
+function viewDeliveryConfirm(estimateId, estimateNo, customerName, carName) {
+  document.getElementById('dc_subtitle').textContent = estimateNo + ' — ' + customerName + ' 様（' + carName + '）';
+  document.getElementById('dc_formView').style.display = 'none';
+  document.getElementById('dc_saveBtn').style.display = 'none';
+  var vc = document.getElementById('dc_viewContent');
+  vc.style.display = 'flex';
+  vc.innerHTML = '<div style="text-align:center;padding:30px;color:#94a3b8;">読み込み中...</div>';
+  document.getElementById('deliveryOverlay').style.display = 'flex';
+
+  fetch(SB_URL + '/rest/v1/delivery_confirmations?estimate_id=eq.' + encodeURIComponent(String(estimateId)) + '&select=*&order=delivered_at.desc&limit=1', { headers: SB_H })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      var rec = (Array.isArray(data) && data[0]) ? data[0] : null;
+      if (!rec) { vc.innerHTML = '<div style="text-align:center;padding:30px;color:#94a3b8;">記録が見つかりません</div>'; return; }
+      var checks = rec.checks || {};
+      var checksHtml = Object.keys(checks).map(function(k){
+        return '<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:2.5px solid #16a34a;border-radius:14px;background:#e8f8ee;">'
+          + '<span style="font-size:22px;">✅</span><span style="font-size:16px;font-weight:700;color:#111827;">' + esc(k) + '</span></div>';
+      }).join('');
+      var dt = rec.delivered_at ? new Date(rec.delivered_at) : null;
+      var dateStr = dt ? (dt.getFullYear()+'年'+(dt.getMonth()+1)+'月'+dt.getDate()+'日 '+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0')) : '—';
+      vc.innerHTML = '<div style="background:#eef4ff;border-radius:12px;padding:16px 18px;font-size:16px;line-height:2;font-weight:700;color:#0d3b66;">'
+        + '<div>お客様名：<span style="font-weight:900;">' + esc(rec.customer_name||'') + '</span> 様</div>'
+        + '<div>車両：<span style="font-weight:900;">' + esc(rec.vehicle_name||'') + '</span></div>'
+        + '<div>確認日時：<span style="font-weight:900;">' + dateStr + '</span></div>'
+        + '</div>'
+        + '<div style="display:flex;flex-direction:column;gap:10px;">' + checksHtml + '</div>'
+        + '<div><div style="font-size:16px;font-weight:900;color:#111827;margin-bottom:10px;">✍️ お客様サイン</div>'
+        + '<div style="border:2.5px solid #cbd5e1;border-radius:14px;overflow:hidden;background:#fff;padding:8px;">'
+        + (rec.signature_data ? '<img src="' + rec.signature_data + '" style="width:100%;display:block;">' : '<div style="text-align:center;padding:20px;color:#94a3b8;">サインなし</div>')
+        + '</div></div>';
+    })
+    .catch(function(){ vc.innerHTML = '<div style="text-align:center;padding:30px;color:#e11d48;">読み込みエラー</div>'; });
+}
+
+function loadAll() { loadStats(); loadCases(); }
+
+// ★ 案件編集モーダル関数群
+var _editReceptionId = null;
+
+async function openEditModal(receptionId, estimateNo, customerName) {
+  _editReceptionId = receptionId;
+  document.getElementById('editModalTitle').textContent = '受付情報の編集';
+  document.getElementById('editModalSub').textContent = estimateNo + ' — ' + customerName + ' 様';
+  document.getElementById('deleteConfirmArea').style.display = 'none';
+  var delBtn = document.getElementById('deleteConfirmBtn');
+  if(delBtn) delBtn.style.display = 'block';
+
+  // Supabaseから最新データ取得
+  try {
+    var res = await fetch(SB_URL + '/rest/v1/receptions?id=eq.' + encodeURIComponent(receptionId)
+      + '&select=*&limit=1', { headers: SB_H });
+    var data = await res.json();
+    var r = (Array.isArray(data) && data[0]) ? data[0] : {};
+
+    document.getElementById('em_customer').value     = r.customer_name || '';
+    document.getElementById('em_phone').value        = r.phone || '';
+    document.getElementById('em_car_model').value    = r.car_model || '';
+    document.getElementById('em_plate').value        = r.plate || '';
+    document.getElementById('em_type').value         = r.type || '板金塗装';
+    // ★ 受付日: reception_datetime の日付部分のみ（時刻は使わない）
+    document.getElementById('em_date').value         = (r.reception_datetime||'').slice(0,10);
+    document.getElementById('em_note').value         = r.note || '';
+    // レッカー: type===レッカー か location_address で判定
+    document.getElementById('em_towing').checked    = (r.type === 'レッカー');
+    document.getElementById('em_towing_from').value = r.location_address || '';
+    // レンタカー: rental_start_date（存在しない場合は空欄。reception_datetimeは使わない）
+    document.getElementById('em_rental_start').value = r.rental_start_date ? r.rental_start_date.slice(0,10) : '';
+    document.getElementById('em_rental_end').value   = r.rental_end_date   ? r.rental_end_date.slice(0,10)   : '';
+    document.getElementById('em_rental_fee').value   = (r.rental_fee !== null && r.rental_fee !== undefined) ? r.rental_fee : 0;
+    document.getElementById('em_rental_car').value   = r.rental_type || '';
+  } catch(e) {
+    showToast('データ取得エラー: ' + e.message);
+    return;
+  }
+
+  var ov = document.getElementById('editOverlay');
+  ov.style.display = 'flex';
+  var modalBox = ov.firstElementChild;
+  if(modalBox) modalBox.scrollTop = 0;
+}
+
+function closeEditModal() {
+  document.getElementById('editOverlay').style.display = 'none';
+  _editReceptionId = null;
+}
+
+async function saveReceptionEdit() {
+  if (!_editReceptionId) return;
+  var type = document.getElementById('em_type').value;
+  // レッカーチェックが入っていたら type を上書き
+  if (document.getElementById('em_towing').checked) type = 'レッカー';
+
+  var dateVal = document.getElementById('em_date').value;
+  // reception_datetime: 日付部分だけ更新（時刻は 00:00:00+09 に固定）
+  var newDatetime = dateVal ? dateVal + 'T00:00:00+09:00' : null;
+
+  var rentalStart = document.getElementById('em_rental_start').value || null;
+  var rentalEnd   = document.getElementById('em_rental_end').value   || null;
+  var rentalFee   = parseInt(document.getElementById('em_rental_fee').value) || 0;
+  var rentalCar   = document.getElementById('em_rental_car').value || null;
+  var rentalNeeded = (rentalStart || rentalCar) ? true : false;
+
+  var payload = {
+    customer_name:    document.getElementById('em_customer').value,
+    phone:            document.getElementById('em_phone').value,
+    car_model:        document.getElementById('em_car_model').value,
+    plate:            document.getElementById('em_plate').value,
+    type:             type,
+    note:             document.getElementById('em_note').value,
+    location_address: document.getElementById('em_towing').checked ? document.getElementById('em_towing_from').value : null,
+    rental_needed:    rentalNeeded,
+    rental_type:      rentalCar,
+    rental_fee:       rentalFee,
+    rental_start_date: rentalStart,
+    rental_end_date:   rentalEnd
+  };
+  if (newDatetime) payload.reception_datetime = newDatetime;
+
+  try {
+    var res = await fetch(SB_URL + '/rest/v1/receptions?id=eq.' + encodeURIComponent(_editReceptionId), {
+      method: 'PATCH',
+      headers: Object.assign({}, SB_H, { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }),
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      showToast('✅ 保存しました');
+      closeEditModal();
+      loadCases();
+      loadStats();
+    } else {
+      var err = await res.text();
+      showToast('保存エラー: ' + err);
+    }
+  } catch(e) {
+    showToast('通信エラー: ' + e.message);
+  }
+}
+
+function showDeleteConfirm() {
+  var delBtn = document.getElementById('deleteConfirmBtn');
+  if(delBtn) delBtn.style.display = 'none';
+  document.getElementById('deleteConfirmArea').style.display = 'block';
+}
+
+async function execDeleteReception() {
+  if (!_editReceptionId) return;
+  try {
+    var res = await fetch(SB_URL + '/rest/v1/receptions?id=eq.' + encodeURIComponent(_editReceptionId), {
+      method: 'DELETE',
+      headers: Object.assign({}, SB_H, { 'Prefer': 'return=minimal' })
+    });
+    if (res.ok) {
+      showToast('🗑 受付を削除しました');
+      closeEditModal();
+      loadCases();
+      loadStats();
+    } else {
+      showToast('削除エラー');
+    }
+  } catch(e) {
+    showToast('通信エラー: ' + e.message);
+  }
+}
+
+// オーバーレイ外クリックで閉じる
+document.getElementById('editOverlay').addEventListener('click', function(e){
+  if (e.target === this) closeEditModal();
+});
+loadAll();
+setInterval(loadCases, 60000);
+
+// ===== 未処理受付アラート =====
+async function checkUnprocessedReceptions(){
+  try{
+    // 過去7日以内の受付を取得（レンタカー返却・レンタカー貸出は除く）
+    var since = new Date(Date.now()-7*24*60*60*1000).toISOString();
+    var recRes = await fetch(
+      SB_URL+'/rest/v1/receptions?reception_datetime=gte.'+since
+      +'&type=neq.'+encodeURIComponent('レンタカー返却')
+      +'&type=neq.'+encodeURIComponent('レンタカー貸出')
+      +'&order=reception_datetime.desc&limit=100',
+      {headers:SB_H}
+    );
+    if(!recRes.ok) return;
+    var recs = await recRes.json();
+    if(!recs||!recs.length) return;
+
+    // 見積テーブルのreception_idと照合（正式リンク）
+    var estRes = await fetch(
+      SB_URL+'/rest/v1/estimates?select=reception_id&reception_id=not.is.null&limit=500',
+      {headers:SB_H}
+    );
+    var ests = estRes.ok ? await estRes.json() : [];
+    var processedIds = new Set((ests||[]).map(function(e){return String(e.reception_id);}));
+
+    // reception_idなしDRAFT見積を顧客名で補完チェック（旧saveDraftのreception_id未保存対策）
+    var draftRes = await fetch(
+      SB_URL+'/rest/v1/estimates?select=customer_name&reception_id=is.null&status=eq.draft&limit=500',
+      {headers:SB_H}
+    );
+    var draftEsts = draftRes.ok ? await draftRes.json() : [];
+    var draftNames = new Set((draftEsts||[]).map(function(e){return (e.customer_name||'').trim();}));
+
+    // 未処理（見積なし）の受付を抽出
+    var unprocessed = recs.filter(function(r){
+      if(processedIds.has(String(r.id))) return false;
+      if((r.customer_name||'').trim() && draftNames.has((r.customer_name||'').trim())) return false;
+      return true;
+    });
+
+    if(!unprocessed.length) return;
+
+    // アラート表示
+    var alertEl = document.getElementById('unprocessedAlert');
+    var listEl = document.getElementById('unprocessedList');
+    if(!alertEl||!listEl) return;
+
+    // クリック用にreception dataをキャッシュ
+    window._unprocessedMap = {};
+    unprocessed.forEach(function(r){ window._unprocessedMap[r.id] = r; });
+
+    var typeIcon={'板金塗装':'🎨','レッカー':'🚛','車検点検':'🔧','単品':'🔩','外注受付':'📦'};
+    listEl.innerHTML = unprocessed.slice(0,5).map(function(r){
+      var dt = new Date(r.reception_datetime);
+      var elapsed = Math.round((Date.now()-dt)/60000);
+      var elapsedStr = elapsed<60?(elapsed+'分前'):(Math.round(elapsed/60)+'時間前');
+      var icon = typeIcon[r.type]||'📋';
+      var rid = esc(r.id||'');
+      return '<div onclick="startEstimateFromReception(\''+rid+'\')" style="cursor:pointer;display:flex;align-items:center;gap:8px;background:white;border-radius:8px;padding:8px 12px;border:1px solid #ffe0b2;transition:background 0.15s;" onmouseover="this.style.background=\'#fff8f0\'" onmouseout="this.style.background=\'white\'">'
+        +'<span style="font-size:16px;">'+icon+'</span>'
+        +'<div style="flex:1;">'
+        +'<div style="font-size:13px;font-weight:700;">'+(r.customer_name||'氏名なし')+'　'+(r.car_model||'')+'</div>'
+        +'<div style="font-size:11px;color:#888;">'+(r.type||'')+'　'+elapsedStr+'</div>'
+        +'</div>'
+        +'<button onclick="event.stopPropagation();goToEstimateWithReceptionId(\''+rid+'\')" style="flex-shrink:0;min-height:44px;padding:0 14px;background:#1976d2;border:1.5px solid #0d47a1;border-radius:8px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">📋 見積作成</button>'
+        +'</div>';
+    }).join('');
+
+    if(unprocessed.length>5){
+      listEl.innerHTML += '<div style="font-size:12px;color:#e65100;text-align:center;margin-top:4px;">他 '+(unprocessed.length-5)+'件</div>';
+    }
+    alertEl.style.display='block';
+  }catch(e){console.warn('未処理受付チェックエラー:',e);}
+}
+
+// 未処理カードから見積作成へ遷移（受付データをlocalStorageで引き継ぐ）
+function startEstimateFromReception(id){
+  var r = window._unprocessedMap && window._unprocessedMap[id];
+  if(!r) return;
+  var td = {
+    customer_name: r.customer_name||'',
+    phone: r.phone||'',
+    address: '',
+    car_model: r.car_model||'',
+    plate: r.plate||'',
+    vin: '',
+    year: '',
+    car_type: '',
+    color_code: '',
+    color_name: '',
+    insurance: '',
+    note: r.note||'',
+    type: r.type||'',
+    reception_id: r.id,
+    coating: r.coating||'',
+    car_category: r.car_category||'',
+    photos: []
+  };
+  localStorage.setItem('fa_reception_transfer', JSON.stringify(td));
+  window.location.href = 'index.html?from=reception';
+}
+
+// ★ 見積作成ボタン：reception_idをURLパラメータで渡し、index.html側のapplyReceptionParams()に自動入力させる
+function goToEstimateWithReceptionId(id){
+  var r = window._unprocessedMap && window._unprocessedMap[id];
+  if(!r) return;
+  var qs = new URLSearchParams({
+    reception_id: r.id || '',
+    name: r.customer_name || '',
+    phone: r.phone || '',
+    plate: r.plate || '',
+    car: r.car_model || '',
+    type: r.type || '',
+    note: r.note || ''
+  });
+  window.location.href = 'index.html?' + qs.toString();
+}
+
+// ページ読み込み時に未処理受付チェック
+setTimeout(checkUnprocessedReceptions, 2000);
+// 5分ごとに更新
+setInterval(checkUnprocessedReceptions, 5*60*1000);
+</script>
+</body>
+</html>
