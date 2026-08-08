@@ -854,18 +854,21 @@ const GRADE_MASTER=[
 const PAINT_MASTERS={
   film:[
     {name:'2コートソリッド',val:1.00,choH:0.0},
-    {name:'2コートメタリック',val:1.00,choH:0.1},
-    {name:'2コートパール',val:1.00,choH:0.2},
-    {name:'3コートパール',val:1.00,choH:0.4},
-    {name:'キャンディ',val:1.00,choH:0.5},
-    {name:'マット塗装',val:1.00,choH:0.3},
-    {name:'特殊塗料',val:1.00,choH:0.5},
+    {name:'1液ベースコート',val:1.00,choH:0.0},
+    {name:'2コートメタリック',val:1.15,choH:0.1},
+    {name:'2コートパール',val:1.20,choH:0.2},
+    {name:'3コートパール',val:1.50,choH:0.4},
+    {name:'キャンディ',val:1.80,choH:0.5},
+    {name:'マット塗装',val:1.30,choH:0.3},
+    {name:'特殊塗料',val:1.50,choH:0.5},
   ],
   paint:[
-    {name:'溶剤(2K標準)',val:1.00},
-    {name:'水性(PPG)',val:1.00},
-    {name:'水性(外資系)',val:1.00},
-    {name:'水性(国産)',val:1.00},
+    {name:'国産溶剤(2K標準)',val:1.00},
+    {name:'国産1液ベースコート',val:1.00},
+    {name:'外資系1液ベースコート',val:1.20},
+    {name:'水性(国産)',val:1.20},
+    {name:'水性(外資系)',val:1.40},
+    {name:'水性(PPG)',val:1.50},
   ],
   clear:[
     {name:'標準クリヤー',val:1.00},
@@ -1165,12 +1168,16 @@ function getPaintCoef4(){
   const s=PAINT_MASTERS.special.find(x=>x.name===pc4.special);
   return (f?f.val:1)*(p?p.val:1)*(c?c.val:1)*(s?s.val:1);
 }
-function getTotalPaintCoef(){return getGradeCoef();}
-function getPaintLR(){
+function getTotalPaintCoef(){
   var gc=getGradeCoef();
+  var fc=(PAINT_MASTERS.film.find(function(x){return x.name===pc4.film;})||{val:1}).val;
+  var pc=(PAINT_MASTERS.paint.find(function(x){return x.name===pc4.paint;})||{val:1}).val;
   var cc=(PAINT_MASTERS.clear.find(function(x){return x.name===pc4.clear;})||{val:1}).val;
   var sc=(PAINT_MASTERS.special.find(function(x){return x.name===pc4.special;})||{val:1}).val;
-  return Math.round(RATE*gc*cc*sc);
+  return gc*fc*pc*cc*sc;
+}
+function getPaintLR(){
+  return Math.round(RATE*getTotalPaintCoef());
 }
 function getTotalLaborCoef(){return getGradeCoef();}
 function effectiveLR(item){
@@ -8476,7 +8483,7 @@ async function aiAnalyzePhotos(){
     + '```choices\n[{"q":"質問（20字以内）","opts":["選択肢1","選択肢2","選択肢3"]}]\n```\n'
     + '選択肢は質問ごとに2〜4個、実務的な語（例：新品交換／中古交換／修理）で簡潔に。確認事項がない場合はchoicesブロックを出力しないこと。\n'
     + '車名：' + (customer.car||'不明') + '　車格：' + (customer.grade||'中型') + '　色：' + (customer.color||'不明')
-    + '　実効LR：¥' + ((typeof RATE!=='undefined'&&typeof getGradeCoef==='function'&&typeof getTotalPaintCoef==='function')?Math.round(RATE*getGradeCoef()*getTotalPaintCoef()).toLocaleString():'不明') + '/h';
+    + '　実効LR：¥' + ((typeof RATE!=='undefined'&&typeof getGradeCoef==='function'&&typeof getTotalPaintCoef==='function')?Math.round(RATE*getTotalPaintCoef()).toLocaleString():'不明') + '/h';
 
   // ユーザー登録ルールをプロンプトに注入
   await refreshAiUserRulesCache();
@@ -8801,7 +8808,7 @@ async function aiChatCallAPI(){
     + '塗膜：' + ((typeof pc4!=='undefined'&&pc4)?pc4.film:'不明') + '\n'
     + '塗料：' + ((typeof pc4!=='undefined'&&pc4)?pc4.paint:'不明') + '\n'
     + 'クリヤー：' + ((typeof pc4!=='undefined'&&pc4)?pc4.clear:'不明') + '\n'
-    + '実効LR：¥' + ((typeof RATE!=='undefined'&&typeof getGradeCoef==='function'&&typeof getTotalPaintCoef==='function')?Math.round(RATE*getGradeCoef()*getTotalPaintCoef()).toLocaleString():'不明') + '/h'
+    + '実効LR：¥' + ((typeof RATE!=='undefined'&&typeof getGradeCoef==='function'&&typeof getTotalPaintCoef==='function')?Math.round(RATE*getTotalPaintCoef()).toLocaleString():'不明') + '/h'
     + (ragContext ? '\n' + ragContext : '');
 
   // messagesを構築（写真があれば最初のuserメッセージに画像を添付）
@@ -9188,7 +9195,7 @@ function renderAiAssist(){
   var _ccar  = (customer.car||'').replace(/"/g,'&quot;');
   var _grade = customer.grade||'中型';
   var _coef  = (typeof getGradeCoef==='function') ? getGradeCoef().toFixed(2) : '1.10';
-  var _lr    = (typeof RATE!=='undefined'&&typeof getGradeCoef==='function'&&typeof getTotalPaintCoef==='function') ? Math.round(RATE*getGradeCoef()*getTotalPaintCoef()).toLocaleString() : '-';
+  var _lr    = (typeof RATE!=='undefined'&&typeof getGradeCoef==='function'&&typeof getTotalPaintCoef==='function') ? Math.round(RATE*getTotalPaintCoef()).toLocaleString() : '-';
   var _color = (customer.color||'') + (customer.colorCode ? '（'+customer.colorCode+'）' : '');
   var _film  = (typeof pc4!=='undefined'&&pc4) ? pc4.film : ''; var _paint=(typeof pc4!=='undefined'&&pc4)?pc4.paint:''; var _clear=(typeof pc4!=='undefined'&&pc4)?pc4.clear:'';
   var customerInfo = _cname
