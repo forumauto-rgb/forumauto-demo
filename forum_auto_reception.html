@@ -834,7 +834,7 @@ textarea{resize:vertical;min-height:80px;}
     </div>
     <div style="padding:14px;background:#fff5f5;border:1px solid rgba(200,37,27,0.2);border-radius:10px;">
       <div style="font-size:12px;font-weight:700;color:#c8251b;margin-bottom:8px;">⚠️ この受付を削除する</div>
-      <div style="font-size:12px;color:#6b7280;margin-bottom:10px;">削除後は元に戻せません。見積データは別途 index.html で削除してください。</div>
+      <div style="font-size:12px;color:#6b7280;margin-bottom:10px;">削除後は元に戻せません。見積データは別途 estimate.html で削除してください。</div>
       <button onclick="document.getElementById('re_delConfirm').style.display='block';this.style.display='none';" style="padding:7px 16px;border:1.5px solid #c8251b;border-radius:8px;color:#c8251b;background:transparent;font-size:13px;font-weight:700;cursor:pointer;">🗑 削除する</button>
       <div id="re_delConfirm" style="display:none;margin-top:10px;">
         <div style="font-size:13px;color:#c8251b;font-weight:700;margin-bottom:8px;">本当に削除しますか？（取り消せません）</div>
@@ -1661,8 +1661,8 @@ function showGoEstimateDialog(caseNum, name) {
 function goToEstimate() {
   var overlay = document.getElementById('goEstDialog');
   if(overlay) overlay.remove();
-  // localStorageにセット済みなのでindex.htmlへ
-  window.location.href = 'index.html?from=reception';
+  // localStorageにセット済みなのでestimate.htmlへ
+  window.location.href = 'estimate.html?from=reception';
 }
 
 function showRentalDialog(caseNum, name, rentalCar) {

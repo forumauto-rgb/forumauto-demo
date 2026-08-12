@@ -359,12 +359,12 @@ async function saveAll() {
   }
 }
 
-// index.htmlのPARTS_DATAから一括インポート
+// estimate.htmlのPARTS_DATAから一括インポート
 function importFromIndex() {
   if (!confirm('見積ソフトの標準工数データを一括インポートします。\n既存データに追加されます。\nよろしいですか？')) return;
   
   // このページ自体には見積ソフトのデータがないため、ユーザーにペーストしてもらう
-  const json = prompt('見積ソフト(index.html)のPARTS_DATAのJSONをペーストしてください：\n（開発者ツールのコンソールで: JSON.stringify(PARTS_DATA) を実行してコピー）');
+  const json = prompt('見積ソフト(estimate.html)のPARTS_DATAのJSONをペーストしてください：\n（開発者ツールのコンソールで: JSON.stringify(PARTS_DATA) を実行してコピー）');
   if (!json) return;
   try {
     const data = JSON.parse(json);

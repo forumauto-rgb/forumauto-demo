@@ -173,7 +173,7 @@ function renderResultCard(e) {
     + '<div class="rc-name">' + esc(e.customer_name || '氏名なし') + ' 様　' + esc(e.car_name || '') + '</div>'
     + '<div class="rc-sub">📅 ' + esc(date) + (e.plate ? '　🚗 ' + esc(e.plate) : '') + '</div>'
     + (memoSnippet ? '<div class="rc-memo">💬 ' + esc(memoSnippet) + '</div>' : '')
-    + '<a class="rc-btn" href="index.html?est_id=' + encodeURIComponent(e.id) + '">この見積を見る →</a>'
+    + '<a class="rc-btn" href="estimate.html?est_id=' + encodeURIComponent(e.id) + '">この見積を見る →</a>'
     + '</div>';
 }
 
